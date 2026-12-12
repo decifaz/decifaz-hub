@@ -20,7 +20,14 @@ function annotate(field:Control,prefix:string){
 export function revealField(field:HTMLElement){
  let p=field.parentElement;while(p){if(p instanceof HTMLDetailsElement)p.open=true;p=p.parentElement}
  field.dispatchEvent(new CustomEvent('hub:reveal-field',{bubbles:true,detail:{field}}))
- requestAnimationFrame(()=>{if(field.isConnected){field.focus();field.scrollIntoView({block:'center',behavior:'auto'})}})
+ const focus=()=>{
+  if(!field.isConnected||!field.getClientRects().length||field.closest('[hidden],[inert]'))return false
+  field.focus({preventScroll:true});field.scrollIntoView({block:'center',behavior:'auto'})
+  return document.activeElement===field
+ }
+ // A second browser tab can pause animation frames. Focus an already visible
+ // control now, and wait for React only when revealing a hidden section.
+ if(!focus())requestAnimationFrame(focus)
 }
 /** Native constraints; annotation nodes never contain values or enter the payload.
  * Collapsed controls remain mounted. Inapplicable controls must be removed or
