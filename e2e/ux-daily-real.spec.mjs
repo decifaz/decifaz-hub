@@ -41,7 +41,7 @@ test('UX: acompanhamento condicional, rascunho, teclado e fechamento protegido',
   await page.route('**/rpc/hub_save_activity',r=>r.fulfill({status:400,json:{code:'22023',message:'Responsável indisponível'}}),{times:1})
   await dialog.getByRole('button',{name:'Salvar acompanhamento',exact:true}).click()
   await expect(dialog.getByRole('alert')).toContainText('Escolha uma conta ativa para o próximo acompanhamento.')
-  await expect(dialog.getByLabel('Conta do próximo responsável',{exact:true})).toBeFocused()
+  await expect(dialog.getByRole('combobox',{name:'Conta do próximo responsável',exact:true})).toBeFocused()
   await page.route('**/rpc/hub_save_activity',r=>r.fulfill({status:403,json:{code:'42501',message:'DETALHE-INTERNO-FICTICIO'}}),{times:1})
   await dialog.getByRole('button',{name:'Salvar acompanhamento',exact:true}).click()
   await expect(dialog.getByRole('alert')).toContainText('Sua conta não tem acesso para salvar esta atividade.')

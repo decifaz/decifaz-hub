@@ -49,8 +49,16 @@ test('Navegador: duas sessões revisam conflito e formalizam com PDF sem recadas
   await expect(ends).toBeFocused()
   await expect(ends).toHaveAccessibleDescription('Informe um término igual ou posterior ao início da contratação.')
   await expect(d.getByLabel('Confirmação administrativa')).toHaveValue('Confirmo contratação e documento fictícios')
-  await ends.fill('')
-  await submit.click();await expect(d).toHaveCount(0);await expect(a.getByText('Contrato vinculado',{exact:true})).toBeVisible()
+  await ends.fill(f.today)
+  await expect(ends).toHaveValue(f.today)
+  const reply=a.waitForResponse(response=>response.request().method()==='POST'&&response.url().includes('/rpc/hub_formalize_opportunity'))
+  await submit.click()
+  const saved=await reply
+  expect(saved.request().postDataJSON().body.ends_on).toBe(f.today)
+  expect(saved.status()).toBe(200)
+  expect((await saved.json()).status).toBe('saved')
+  await expect(d).toHaveCount(0)
+  await expect(a.getByText('Contrato vinculado',{exact:true})).toBeVisible()
   expect((await checked(f.second.client.rpc('hub_opportunity_detail',{w:f.workspace,o:op.id}))).opportunity.status).toBe('won')
   await a.screenshot({path:'test-results/formalizacao-desktop-claro.png',fullPage:true});await a.setViewportSize({width:390,height:844});await a.evaluate(()=>document.documentElement.dataset.theme='dark');await a.screenshot({path:'test-results/formalizacao-mobile-escuro.png',fullPage:true});expect(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
  }finally{for(const c of contexts)await c.close();await f.cleanup()}
