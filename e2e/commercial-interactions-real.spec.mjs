@@ -37,6 +37,19 @@ test('Ficha e interação: acompanhamento único, conflito recuperável, outra s
  const f=await operationalFixture();try{
   await page.addInitScript(s=>localStorage.setItem('sb-127-auth-token',JSON.stringify(s)),f.owner.session);await page.goto('/');await page.getByRole('navigation').getByRole('button',{name:'Captação e CRM',exact:true}).click();await page.getByRole('button',{name:'Studio Aurora · fictício',exact:true}).click();const form=page.locator('.contact-planner')
   await form.getByLabel('Resultado da abordagem').fill('Pesquisa fictícia, aguardando retorno');await form.getByLabel('Resultado comercial',{exact:true}).selectOption('waiting');await form.getByLabel('Definir próxima ação').check();await chooseOption(form.getByLabel('Tipo da próxima ação',{exact:true}),'followup');await form.getByLabel('Próxima ação planejada').fill('Acompanhamento integrado fictício');await chooseOption(form.getByLabel('Responsável da próxima ação',{exact:true}),f.second.id);await form.getByLabel('Prazo da próxima ação').fill(f.today)
+  const date=form.getByLabel('Data da interação',{exact:true}),submit=form.getByRole('button',{name:'Registrar interação e acompanhamento'})
+  let attempts=0
+  await page.route('**/rest/v1/rpc/hub_record_commercial_interaction',async route=>{
+   attempts++
+   await route.fulfill({status:400,json:{code:'22023',message:'Responsável indisponível',details:'Detalhes internos fictícios'}})
+  })
+  await date.fill('2099-01-01');await submit.click();await expect(date).toBeFocused();expect(attempts).toBe(0)
+  await date.fill(f.today);await submit.click()
+  const owner=form.getByLabel('Responsável da próxima ação',{exact:true})
+  await expect(owner).toBeFocused();await expect(owner).toHaveAccessibleDescription(/O responsável escolhido está indisponível/)
+  await expect(form.getByText('Detalhes internos fictícios')).toHaveCount(0)
+  await expect(form.getByLabel('Resultado da abordagem')).toHaveValue('Pesquisa fictícia, aguardando retorno')
+  expect(attempts).toBe(1);await page.unroute('**/rest/v1/rpc/hub_record_commercial_interaction')
   const lead=await row(f);await checked(f.second.client.rpc('hub_save_lead',{w:f.workspace,l:f.prospect,expected_revision:lead.revision,body:{name:lead.name,notes:'Alterado na segunda sessão'}}));await form.getByRole('button',{name:'Registrar interação e acompanhamento'}).click();await expect(form.getByText(/A ficha ou reunião mudou/)).toBeVisible();await form.getByRole('button',{name:'Recuperar meu rascunho para revisar'}).click();await expect(form.getByLabel('Resultado da abordagem')).toHaveValue('Pesquisa fictícia, aguardando retorno');await form.getByRole('button',{name:'Registrar interação e acompanhamento'}).click();await expect(form.getByText('Interação e acompanhamento registrados.',{exact:true})).toBeVisible()
   expect(await checked(f.second.client.from('hub_activities').select('id').eq('lead_id',f.prospect).eq('title','Acompanhamento integrado fictício'))).toHaveLength(1);expect((await row(f)).notes).toBe('Alterado na segunda sessão')
   const second=await browser.newContext();try{await second.addInitScript(s=>localStorage.setItem('sb-127-auth-token',JSON.stringify(s)),f.second.session);const p=await second.newPage();await p.goto('/');await p.getByRole('navigation').getByRole('button',{name:'Agenda operacional',exact:true}).click();await expect(p.getByText('Acompanhamento integrado fictício',{exact:true}).first()).toBeVisible()}finally{await second.close()}
