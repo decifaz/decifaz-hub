@@ -1,0 +1,68 @@
+type Failure = {code?:string;message?:string;status?:number|string;statusCode?:number|string}
+function asFailure(error:unknown):Failure{
+ if(error===null||typeof error!=='object')return {}
+ const {code,message,status,statusCode}=error as Record<string,unknown>
+ const isStatus=(value:unknown):value is number|string=>typeof value==='number'||typeof value==='string'
+ return {code:typeof code==='string'?code:undefined,message:typeof message==='string'?message:undefined,
+  status:isStatus(status)?status:undefined,statusCode:isStatus(statusCode)?statusCode:undefined}
+}
+
+export function saveFailureKind(error:unknown){
+ const {code,message,status,statusCode}=asFailure(error)
+ const http=Number(status??statusCode)
+ if(code==='PGRST301'||code==='PGRST303'||http===401)return 'session'
+ if(code==='42501'||http===403)return 'permission'
+ if(code==='40001'||code==='40P01'||code==='55P03')return 'concurrent'
+ if(code&&/^(22|23)/.test(code))return 'validation'
+ if(code?.startsWith('08')||http===502||http===503||http===504||
+  !code&&/failed to fetch|fetch failed|networkerror|network request failed/i.test(message??''))return 'connection'
+ return 'unexpected'
+}
+
+export function saveFailureMessage(error:unknown,action:string){
+ switch(saveFailureKind(error)){
+  case 'session':return 'Sua sessão expirou. Entre novamente para '+action+'.'
+  case 'permission':return 'Sua conta não tem acesso para '+action+'. Confira seu espaço e papel.'
+  case 'concurrent':return 'Houve outra gravação ao mesmo tempo. Confira a versão atual antes de tentar novamente.'
+  case 'validation':return 'O servidor recusou os dados. Confira os campos e os vínculos informados.'
+  case 'connection':return 'Não foi possível salvar. A conexão com o serviço falhou. Tente novamente; sua edição foi mantida.'
+  default:return 'Não foi possível salvar agora. Sua edição foi mantida.'
+ }
+}
+
+export type SaveIssue={message:string;field?:string}
+
+export function activitySaveIssue(error:unknown):SaveIssue{
+ const {code,message}=asFailure(error)
+ if(code==='22023'){
+  if(message==='Responsável não é integrante ativo deste espaço')return {field:'owner',message:'Escolha uma conta ativa no espaço para a atividade.'}
+  if(message==='Responsável indisponível')return {field:'next-owner',message:'Escolha uma conta ativa para o próximo acompanhamento.'}
+  if(message==='Acompanhamento exige conclusão, título, responsável e prazo')return {field:'next-title',message:'Confira o título, o responsável e o prazo do próximo acompanhamento. A atividade precisa estar em conclusão.'}
+ }
+ return {message:saveFailureMessage(error,'salvar esta atividade')}
+}
+
+export function formalizationSaveIssue(error:unknown,upload=false):SaveIssue{
+ const {code,message}=asFailure(error)
+ if(upload){
+  const kind=saveFailureKind(error)
+  return {message:kind==='unexpected'||kind==='validation'
+   ?'Não foi possível enviar o PDF. Confira o arquivo e tente novamente.'
+   :saveFailureMessage(error,'enviar o PDF')}
+ }
+ if(code==='22023'){
+  switch(message){
+   case 'Escolha a versão atual aprovada pela Administração':return {field:'proposal',message:'Selecione a versão atual aprovada pela Administração. Se a lista mudou, volte à revisão.'}
+   case 'A proposta já origina contrato. Consulte o existente':return {message:'Já existe contrato para esta proposta. Volte à revisão e consulte o contrato vinculado.'}
+   case 'Informe documento, responsável ativo, início e opção de projeto':return {field:'owner',message:'Confira o PDF, o início e a opção de projeto. Escolha um integrante ativo para o contrato.'}
+   case 'Envie o PDF assinado antes de confirmar':return {field:'document',message:'Selecione novamente o PDF assinado antes de confirmar a contratação.'}
+   case 'Já há previsões: revise a origem antes de formalizar com geração':return {field:'forecasts',message:'Já há previsões para esta proposta. Confira as previsões no Financeiro antes de confirmar a geração.'}
+  }
+ }
+ return {message:saveFailureMessage(error,'confirmar a contratação')}
+}
+
+export function formalizationDateIssue(starts:string,ends:string,renews:string):SaveIssue|undefined{
+ if(ends&&ends<starts)return {field:'ends',message:'Informe um término igual ou posterior ao início da contratação.'}
+ if(renews&&renews<starts)return {field:'renews',message:'Informe uma renovação igual ou posterior ao início da contratação.'}
+}
