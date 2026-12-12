@@ -4,38 +4,21 @@ import {day,dateLabel,type Meeting} from './domain'
 import {opportunityInteractionOutcomes,type Opportunity} from './opportunity-data'
 import {Dialog,Field} from './ui'
 import {MemberIdSelect} from './classification-fields'
+import {OpportunityActionField,opportunityActionSuggestion} from './opportunity-action-field'
+import type {Classification} from './commercial-classifications'
 import type {WorkspacePerson} from './workspace-people'
 import {useSessionDraft} from './session-drafts'
 import {markFormSaved,WorkflowForm} from './workflow-form'
 
 
 
-const followupGroups=[
- ['Prospecção',['Pesquisar o estabelecimento','Entrar em contato']],
- ['Relacionamento',['Responder ao cliente']],
- ['Diagnóstico',['Agendar diagnóstico','Revisar diagnóstico']],
- ['Análise interna',['Conferir requisitos e viabilidade']],
- ['Proposta e negociação',['Preparar proposta','Apresentar proposta']],
- ['Formalização',['Conferir documentos da contratação']],
- ['Acompanhamento e reativação',['Fazer acompanhamento','Retomar negociação']],
-] as const
-
-function suggestedAction(stage:Opportunity['stage']):string{
- if(stage==='identified'||stage==='prospecting')return 'Entrar em contato'
- if(stage==='qualification')return 'Agendar diagnóstico'
- if(stage==='diagnosis_done')return 'Preparar proposta'
- if(stage==='proposal_draft')return 'Apresentar proposta'
- if(stage==='contracting')return 'Conferir documentos da contratação'
- return 'Fazer acompanhamento'
-}
-
-export function OpportunityInteraction({opportunity,people,meetings,existingTask,error,notice,save,close}:{
- opportunity:Opportunity;people:WorkspacePerson[];meetings:Meeting[];existingTask?:string;
+export function OpportunityInteraction({opportunity,people,meetings,classifications,existingTask,error,notice,save,close}:{
+ opportunity:Opportunity;people:WorkspacePerson[];meetings:Meeting[];classifications:Classification[];existingTask?:string;
  error:string;notice?:ReactNode;save:(body:Record<string,unknown>)=>Promise<boolean>;close:()=>void
 }){
  const rows=meetings.filter(item=>item.state==='Realizada')
  const [draft,setDraft,clearDraft]=useSessionDraft('opportunity-interaction:'+opportunity.id,()=>({
-  outcome:'contact',date:day(),summary:'',meeting:'',plan:false,action:suggestedAction(opportunity.stage),
+  outcome:'contact',date:day(),summary:'',meeting:'',plan:false,action:existingTask??opportunityActionSuggestion(opportunity.stage,classifications)?.label??'',
   custom:'',due:'',assignee:people.some(person=>person.id===opportunity.owner_id&&person.active)?opportunity.owner_id??'':'',
  }))
  const [busy,setBusy]=useState(false)
@@ -71,19 +54,13 @@ export function OpportunityInteraction({opportunity,people,meetings,existingTask
     {draft.outcome==='waiting'&&<p className="field-help">A negociação passará para Aguardando retorno.</p>}
     {draft.outcome==='agreement'&&<p className="field-help">Registre o aceite formal pela proposta quando houver evidência.</p>}
     {draft.outcome==='no_interest'&&<p className="field-help">Use a situação da negociação para encerrar o atendimento, quando for o caso.</p>}
-    <label className="checkline"><input type="checkbox" checked={draft.plan} onChange={event=>setDraft({...draft,plan:event.target.checked})}/>
+    <label className="checkline"><input type="checkbox" checked={draft.plan} onChange={event=>setDraft({...draft,plan:event.target.checked,action:draft.action||existingTask||opportunityActionSuggestion(opportunity.stage,classifications)?.label||''})}/>
      {existingTask?'Atualizar o acompanhamento atual':'Programar acompanhamento'}
     </label>
     {draft.plan&&<fieldset className="conditional-fields settings">
      <legend>Acompanhamento</legend>
      {existingTask&&<p className="field-help">Ação atual: {existingTask}</p>}
-     <label>Próxima ação<select value={draft.action} onChange={event=>setDraft({...draft,action:event.target.value})}>
-      {followupGroups.map(([group,items])=><optgroup key={group} label={group}>
-       {items.map(title=><option key={title} value={title}>{title}</option>)}
-      </optgroup>)}
-      <option value="other">Outra ação</option>
-     </select></label>
-     {draft.action==='other'&&<Field label="Qual ação?" required value={draft.custom} on={custom=>setDraft({...draft,custom})}/>}
+     <OpportunityActionField stage={opportunity.stage} classifications={classifications} value={draft.action==='other'?draft.custom:draft.action} on={action=>setDraft({...draft,action,custom:action})}/>
      <MemberIdSelect label="Responsável pelo acompanhamento" required people={people} value={draft.assignee} on={assignee=>setDraft({...draft,assignee})}/>
      <Field label="Prazo do acompanhamento" type="date" required value={draft.due} on={due=>setDraft({...draft,due})}/>
     </fieldset>}
