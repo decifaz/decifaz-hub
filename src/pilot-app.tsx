@@ -294,18 +294,20 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
   setDraft(lead?{name:lead.name,segment:lead.segment,city:lead.city,notes:lead.notes}:empty)
   if(lead?.id!==selected)setLoadedLead('')
  }
- async function write(operation:()=>PromiseLike<{error:unknown;data:unknown}>,success?:()=>void){
+ async function write(operation:()=>PromiseLike<{error:unknown;data:unknown;status?:number}>,success?:()=>void,{throwOnError=false}={}){
   setBusy(true)
   setError('')
   setNotice('')
   try{
    const result=await operation()
-   if(result.error||!result.data)throw new Error()
+   if(result.error)throw result.status?{...Object(result.error),status:result.status}:result.error
+   if(!result.data){if(throwOnError)return false;throw new Error()}
    success?.()
    changed()
    setNotice('Registro salvo.')
    return true
-  }catch{
+  }catch(error){
+   if(throwOnError)throw error
    setError('Não foi possível salvar. Confira seu acesso e tente novamente.')
    return false
   }finally{
@@ -505,7 +507,7 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
      if(projects.some(project=>project.proposal_id===item.id))show()
      else void write(()=>client!.rpc('hub_open_project',{w:workspace,p:item.id}),show)
     }:undefined} projectExists={id=>projects.some(project=>project.proposal_id===id)}
-    save={(item,decision)=>write(()=>saveProposal(client!,workspace,item,decision,administrator))}/>}
+    save={(item,decision)=>write(()=>saveProposal(client!,workspace,item,decision,administrator),undefined,{throwOnError:true})}/>}
    {activeProject&&page==='projetos'&&<SharedProjectEditor readOnly={!can(role,'projects',true)} key={activeProject.proposal_id} item={activeProject} initialSection={projectSection}
     close={()=>{setProjectId('');if(projectReturn!=='projetos')go(projectReturn)}} accept={values=>write(()=>client!.rpc('hub_accept_delivery',{
      w:workspace,p:activeProject.proposal_id,c:values.checks,d:values.date,e:values.reference,t:values.title,o:values.owner,due:values.due,

@@ -203,6 +203,8 @@ A migração `20261211165517_interacao_oportunidade.sql` acrescenta a RPC de int
 
 #Ao editar atividades ou formalizar um contrato, recusas de sessão, permissão e conexão recebem orientações próprias. A formalização confere término e renovação antes do envio do PDF. O erro de campo aparece junto ao controle e abre a seção correspondente. Os dados preenchidos permanecem disponíveis para correção.
 
+A proposta aberta pela ficha preserva o identificador do rascunho ao reenviar depois de uma falha de conexão. O cadastro direto de contratos abre a vigência se o término ou a renovação preceder o início. Na baixa manual, informe uma data até o dia atual em Fortaleza e valor maior que zero. Esses campos são conferidos antes do envio.
+
 ## Selecionar empresa na jornada
 
 **Nova oportunidade** e **Registrar negociação externa** usam um único campo pesquisável para escolher a empresa. Abra para ver cadastros ou digite o nome sem precisar reproduzir os acentos. As sugestões mostram município e segmento quando disponíveis. Use as setas e Enter ou clique em uma opção. O Hub grava o identificador da opção selecionada.

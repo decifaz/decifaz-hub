@@ -20,7 +20,23 @@ test('Moeda: proposta na Argentina sugere pesos e o Financeiro separa reais e pe
   await expect(d.getByLabel('Implantação (ARS)')).toBeVisible()
   await d.getByLabel(/^Validade/).fill(f.today);await d.getByLabel(/^Implantação/).fill('200000');await d.getByLabel(/^Mensalidade/).fill('15000')
   await steps.getByRole('button',{name:/Revisão e encaminhamento/}).click();await expect(d).toContainText('ARS 200.000,00')
-  await d.getByRole('button',{name:'Salvar rascunho',exact:true}).click();await expect(d).toHaveCount(0)
+  let firstDraft
+  await page.route('**/rpc/hub_save_proposal',async route=>{
+   firstDraft=route.request().postDataJSON().p
+   const persisted=await route.fetch()
+   expect(persisted.ok()).toBe(true)
+   expect(await persisted.json()).toBe(true)
+   await route.fulfill({status:503,json:{message:'ERRO-INTERNO-FICTICIO'}})
+  },{times:1})
+  const save=d.getByRole('button',{name:'Salvar rascunho',exact:true})
+  await save.click()
+  await expect(d.getByRole('alert')).toContainText('A conexão com o serviço falhou')
+  await expect(d.getByText('ERRO-INTERNO-FICTICIO',{exact:false})).toHaveCount(0)
+  await expect(d).toContainText('Agenda e confirmação fictícias')
+  const retry=page.waitForRequest(r=>r.url().includes('/rpc/hub_save_proposal'))
+  await save.click()
+  expect((await retry).postDataJSON().p).toBe(firstDraft)
+  await expect(d).toHaveCount(0)
   const saved=await checked(f.owner.client.from('hub_proposals_visible').select('id,record').eq('workspace_id',f.workspace).eq('record->>title','Agenda digital · Rosario').single())
   expect(saved.record.currency).toBe('ARS')
 
