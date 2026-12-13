@@ -211,6 +211,10 @@ Ao registrar uma interação na ficha do estabelecimento, use a data efetiva do 
 
 Os formulários conferem os limites de dias do próprio campo antes do envio. A mensagem apresenta a data no formato dia/mês/ano e indica o campo a corrigir. Isso cobre navegadores que aceitam a digitação de uma data fora do limite sem informar a falha à interface. As regras de gravação continuam sendo verificadas no servidor.
 
+### Triagem com informações incompletas
+
+Na triagem aberta pela ficha, **Salvar rascunho** guarda as informações que já estão disponíveis, mesmo quando segmento e cidade ainda faltam. O nome continua obrigatório. Ao escolher **Concluir triagem**, a tela indica o primeiro campo de identificação que falta e só confirma a conclusão depois de validar os demais critérios. O rascunho preserva a etapa comercial e a pontuação ainda não avaliada. As regras de presença digital e evidência valem desde o primeiro salvamento.
+
 ## Selecionar empresa na jornada
 
 **Nova oportunidade** e **Registrar negociação externa** usam um único campo pesquisável para escolher a empresa. Abra para ver cadastros ou digite o nome sem precisar reproduzir os acentos. As sugestões mostram município e segmento quando disponíveis. Use as setas e Enter ou clique em uma opção. O Hub grava o identificador da opção selecionada.
