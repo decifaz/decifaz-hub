@@ -42,3 +42,9 @@ A RPC de criação pede permissão comercial de escrita e verifica os indícios 
 ### Publicação e recuperação
 
 Aplicar somente a migração `20261211163104_cadastro_rapido.sql` antes do frontend. Conferir que a RPC foi concedida apenas a sessões autenticadas e recusa escrita fora do espaço. A versão anterior continua compatível. Para recuperar, voltar ao frontend anterior e preservar a migração e as fichas criadas. Testar com o arquivo `commercial-registration-real.spec.mjs` no Supabase descartável.
+
+## Impressão da ficha
+
+Abra o estabelecimento em **Captação e CRM** e selecione **Imprimir ficha**. Na janela do navegador, escolha a impressora ou salve em PDF. A ficha usa fundo branco nos dois temas e deixa necessidades, evidências e listas extensas continuar na página seguinte. Campos vazios, controles do portal e CUIT ficam fora da ficha impressa.
+
+A correção de impressão altera somente o frontend. Se houver regressão após a publicação aprovada, recupere o frontend anterior.

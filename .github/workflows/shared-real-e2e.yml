@@ -115,6 +115,7 @@ jobs:
             .validation/commercial-interactions
             .validation/digital-triage
             .validation/commercial-registration
+            .validation/lead-print
             .validation/ux-daily
             .validation/screen-captures
           retention-days: 7
