@@ -4,6 +4,7 @@ test('Reunião: pauta persistida, roteiro, apresentação limpa, captura e cance
  test.skip(process.env.HUB_REAL_E2E!=='1','Requer Supabase local.')
  const f=await operationalFixture()
  try{
+  await checked(f.admin.auth.admin.updateUserById(f.owner.id,{user_metadata:{name:'Márcia Fictícia'}}))
   await page.addInitScript(session=>{
    localStorage.setItem('sb-127-auth-token',JSON.stringify(session));window.captureStopped=false
    Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>{if(window.captureDeny)throw new DOMException('Denied','NotAllowedError');const canvas=document.createElement('canvas');const stream=canvas.captureStream();const track=stream.getTracks()[0],stop=track.stop.bind(track);track.stop=()=>{window.captureStopped=true;stop()};return stream}})
@@ -18,10 +19,19 @@ test('Reunião: pauta persistida, roteiro, apresentação limpa, captura e cance
   await dialog.getByLabel('Resposta',{exact:true}).first().fill('NOTA INTERNA NÃO APRESENTAR')
   await dialog.getByRole('button',{name:'Voltar à ficha completa'}).click()
   await dialog.getByLabel('Link da chamada (HTTPS)').fill('https://meet.example.invalid/sala-ficticia')
+  const owner=dialog.getByRole('combobox',{name:'Responsável pelo acompanhamento',exact:true})
+  await owner.fill('marcia ficticia');await expect(dialog.getByRole('option',{name:'Márcia Fictícia',exact:true})).toBeVisible()
+  await owner.press('ArrowDown');await owner.press('Enter');await expect(owner).toHaveValue('Márcia Fictícia')
+  await page.route('**/rest/v1/rpc/hub_save_meeting',route=>route.fulfill({status:503,json:{message:'Detalhe fictício do serviço'}}),{times:1})
+  await dialog.getByRole('button',{name:'Salvar reunião'}).click()
+  await expect(dialog.getByRole('alert')).toContainText('A conexão com o serviço falhou.')
+  await expect(dialog.getByLabel('Pauta da reunião')).toHaveValue('Pauta fictícia de atendimento')
+  await expect(owner).toHaveValue('Márcia Fictícia')
   await dialog.getByRole('button',{name:'Salvar reunião',exact:true}).click()
   await expect(dialog).toHaveCount(0)
   const persisted=await checked(f.second.client.from('hub_meetings').select('record').eq('id',f.meeting).single())
   expect(persisted.record.agenda).toBe('Pauta fictícia de atendimento');expect(persisted.record.answers['0']).toBe('NOTA INTERNA NÃO APRESENTAR')
+  expect(persisted.record.owner).toBe('Márcia Fictícia')
   await page.getByRole('button',{name:'Editar reunião',exact:true}).click()
   await dialog.getByRole('region',{name:'Apresentação e tela'}).getByLabel('Reunião cadastrada').selectOption(f.meeting)
   await expect(dialog.getByLabel('Link da chamada',{exact:true})).toHaveValue('https://meet.example.invalid/sala-ficticia')
