@@ -66,7 +66,7 @@ test('membros compartilham chamados e lançamentos financeiros com isolamento',a
  await quote.getByLabel(/^Situação/).selectOption('Realizada')
  await quote.getByLabel(/^Resumo do diagnóstico/).fill('Diagnóstico fictício de automação')
  await quote.getByLabel('Próxima ação',{exact:true}).fill('Apresentar proposta')
- await quote.getByLabel('Responsável pelo acompanhamento').fill('Equipe E2E')
+ await quote.getByRole('combobox',{name:'Responsável pelo acompanhamento',exact:true}).fill('Equipe E2E')
  await quote.getByLabel('Prazo do acompanhamento').fill(today)
  await quote.getByLabel('Criar atividade de acompanhamento ao salvar').check()
  await quote.getByLabel(/Atualizar a etapa do CRM/).check()
