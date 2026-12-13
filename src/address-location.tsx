@@ -1,13 +1,13 @@
 import {SearchSelect} from './search-select'
+import {CountrySelect} from './country-select'
 import {useEffect,useMemo,useRef,useState} from 'react'
-import {addressCountries,argentinaProvinces,brazilStates,countryName,postalCode,searchAddress,fillSuggestion,validPostal,type AddressFields,type AddressSuggestion,type LookupKind,type FieldVersions} from './address-lookup'
+import {argentinaProvinces,brazilStates,postalCode,searchAddress,fillSuggestion,validPostal,type AddressFields,type AddressSuggestion,type LookupKind,type FieldVersions} from './address-lookup'
 
 type Municipality={id:string;name:string;uf:string}
 type Versions=FieldVersions
 type Props={value:AddressFields;onChange:(patch:Partial<AddressFields>)=>void;required?:boolean;business?:boolean;streetLookup?:boolean;identity?:string}
 const suggestionKeys=['city','uf','address_region','postal_code','street','number','district'] as const
 const typingDelay=400
-const countryOptions=addressCountries.map(code=>({id:code,label:countryName(code),search:code}))
 const provinceOptions=argentinaProvinces.map(name=>({id:name,label:name}))
 const addressFieldNames={city:'Cidade',uf:'UF',address_region:'Região',postal_code:'Código postal',street:'Logradouro',number:'Número',district:'Bairro'}
 
@@ -111,7 +111,7 @@ export function AddressLocation({value,onChange,required,business,streetLookup,i
   </div>
  }
  return <>
-  <SearchSelect label={business?'País':'País de atuação'} options={countryOptions} value={value.country} on={changeCountry} required clearable={false} inputProps={{autoComplete:'country'}}/>
+  <CountrySelect label={business?'País':'País de atuação'} value={value.country} on={changeCountry}/>
   {br?<label className="field">{business?'UF':'UF de atuação'}<select required={required} value={value.uf} onChange={e=>edit({uf:e.target.value,municipality_id:''})}><option value="">Selecione a UF</option>{brazilStates.map(uf=><option key={uf}>{uf}</option>)}</select></label>
    :ar?<SearchSelect label="Província ou Cidade Autônoma" options={provinceOptions} value={value.address_region} on={region=>edit({address_region:region})} manual={{text:value.address_region,onText:region=>edit({address_region:region})}} required={required} inputProps={{maxLength:120,autoComplete:'address-level1'}}/>
    :<label className="field">Estado, província ou região<input required={required} value={value.address_region} maxLength={120} autoComplete="address-level1" onChange={e=>edit({address_region:e.target.value})}/></label>}

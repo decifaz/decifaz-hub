@@ -11,6 +11,8 @@ Ao criar um relato, o Hub inicia uma oportunidade em **Negociação**, vinculada
 
 O relato conserva o que foi informado. Registre aceite, anexos, contrato e recebimento nos fluxos próprios, após conferir a proposta vigente. A formalização segue vinculada à versão aceita. As condições relatadas não alimentam automaticamente propostas, previsões, projetos, receitas ou comissões.
 
+No campo **País**, pesquise pelo nome ou pelo código e confirme a opção. O relato guarda o país informado, separado da moeda e da localização cadastral. Se a gravação falhar, confira a mensagem no formulário e tente novamente com os mesmos dados. O reenvio preserva o identificador da operação enquanto o conteúdo for o mesmo.
+
 ## Migração e recuperação
 
 `20261211105130_negociacao_externa.sql` acrescenta a relação privada e os comandos de consulta e gravação. Os comandos verificam espaço e sessão. A consulta comercial omite condições financeiras e recebimentos de quem não possui autorização. A gravação usa recibo de idempotência, revisão do relato e trilha comercial sem detalhes financeiros. O relato principal e a oportunidade nova são gravados juntos.
