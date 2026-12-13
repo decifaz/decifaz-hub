@@ -43,9 +43,20 @@ test('Navegador: duas sessões revisam conflito e formalizam com PDF sem recadas
   const submit=d.getByRole('button',{name:'Confirmar contratação',exact:true})
   const dates=d.getByText('Vigência e renovação (opcional)',{exact:true})
   await dates.click();const ends=d.getByLabel('Término da contratação',{exact:true})
-  await ends.fill('2000-01-01');await dates.click()
+  await ends.fill('2000-01-01');await expect(ends).toHaveValue('2000-01-01');await dates.click()
+  await expect(ends).toBeHidden()
+  await d.evaluate(dialog=>{
+   window.formalizationEvents=[]
+   for(const event of ['pointerdown','pointerup','click','submit','invalid']){
+    dialog.addEventListener(event,e=>{
+     const target=e.target instanceof HTMLElement?e.target.closest('button,input,select,textarea,form'):null
+     window.formalizationEvents.push({event,tag:target?.tagName,type:target?.getAttribute('type'),valid:target?.validity?.valid})
+    },{capture:true})
+   }
+  })
   await submit.click()
-  await expect(d.getByRole('alert')).toContainText('Informe um término igual ou posterior ao início da contratação.')
+  try{await expect(d.getByRole('alert')).toContainText('Informe um término igual ou posterior ao início da contratação.')}
+  catch(error){console.log('Eventos de formalização',await a.evaluate(()=>window.formalizationEvents));throw error}
   await expect(ends).toBeFocused()
   await expect(ends).toHaveAccessibleDescription('Informe um término igual ou posterior ao início da contratação.')
   await expect(d.getByLabel('Confirmação administrativa')).toHaveValue('Confirmo contratação e documento fictícios')
