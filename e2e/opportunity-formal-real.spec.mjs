@@ -35,44 +35,77 @@ test('Falha na auditoria reverte contrato, projeto, previsão e fechamento; PDF 
 })
 
 test('Navegador: duas sessões revisam conflito e formalizam com PDF sem recadastrar contrato',async({browser})=>{
- const f=await operationalFixture(),contexts=[];try{
-  const{op}=await accepted(f);sql(`insert into hub_private.journey_settings values('${f.workspace}',true)`)
-  const enter=async user=>{const c=await browser.newContext({viewport:{width:1440,height:1000}});contexts.push(c);const p=await c.newPage();await p.addInitScript(s=>localStorage.setItem('sb-127-auth-token',JSON.stringify(s)),user.session);await p.goto('/');await p.getByRole('navigation').getByRole('button',{name:'Triagem comercial',exact:true}).click();await p.getByRole('button',{name:'Contrato fictício',exact:true}).click();await expect(p.getByRole('heading',{name:'Contrato fictício',exact:true})).toBeVisible();return p}
-  const a=await enter(f.owner),b=await enter(f.second);await a.getByLabel('Nome da negociação').fill('Contrato fictício revisado');await b.getByLabel('Observação relevante').fill('Anotação concorrente preservada');await a.getByRole('button',{name:'Salvar negociação',exact:true}).click();await expect(a.getByRole('heading',{name:'Contrato fictício revisado',exact:true})).toBeVisible();await b.getByRole('button',{name:'Salvar negociação',exact:true}).click();await expect(b.getByText(/Outra sessão alterou a negociação/)).toBeVisible();await expect(b.getByRole('button',{name:'Recuperar meu rascunho para revisar',exact:true})).toBeVisible()
-  await a.getByRole('tab',{name:'Propostas e contratos',exact:true}).click();await a.getByRole('button',{name:'Formalizar contratação',exact:true}).click();const d=a.getByRole('dialog');await d.getByLabel('Contrato assinado (PDF até 10 MB)').setInputFiles({name:'contrato-ficticio.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\nAssinatura fictícia para teste\n%%EOF')});await chooseOption(d.getByLabel('Responsável do contrato'),f.owner.id);await d.getByLabel('Confirmação administrativa').fill('Confirmo contratação e documento fictícios')
-  const submit=d.getByRole('button',{name:'Confirmar contratação',exact:true})
-  const dates=d.getByText('Vigência e renovação (opcional)',{exact:true})
-  await dates.click();const ends=d.getByLabel('Término da contratação',{exact:true})
-  await ends.fill('2000-01-01');await expect(ends).toHaveValue('2000-01-01');await dates.click()
-  await expect(ends).toBeHidden()
-  await d.evaluate(dialog=>{
-   window.formalizationEvents=[]
-   for(const event of ['pointerdown','pointerup','click','submit','invalid']){
-    dialog.addEventListener(event,e=>{
-     const target=e.target instanceof HTMLElement?e.target.closest('button,input,select,textarea,form'):null
-     window.formalizationEvents.push({event,tag:target?.tagName,type:target?.getAttribute('type'),valid:target?.validity?.valid})
-    },{capture:true})
-   }
+ test.setTimeout(60_000)
+ const f=await operationalFixture(),contexts=[]
+ try{
+  const {op}=await accepted(f)
+  sql(`insert into hub_private.journey_settings values('${f.workspace}',true)`)
+  const enter=async user=>{
+   const context=await browser.newContext({viewport:{width:1440,height:1000}})
+   contexts.push(context)
+   const page=await context.newPage()
+   await page.addInitScript(s=>localStorage.setItem('sb-127-auth-token',JSON.stringify(s)),user.session)
+   await page.goto('/')
+   await page.getByRole('navigation').getByRole('button',{name:'Triagem comercial',exact:true}).click()
+   await page.getByRole('button',{name:'Contrato fictício',exact:true}).click()
+   await expect(page.getByRole('heading',{name:'Contrato fictício',exact:true})).toBeVisible()
+   return page
+  }
+  const [a,b]=await test.step('Abrir a negociação nas duas sessões',async()=>[await enter(f.owner),await enter(f.second)])
+  await test.step('Receber conflito de revisão na segunda sessão',async()=>{
+   await a.getByLabel('Nome da negociação').fill('Contrato fictício revisado')
+   await b.getByLabel('Observação relevante').fill('Anotação concorrente preservada')
+   await a.getByRole('button',{name:'Salvar negociação',exact:true}).click()
+   await expect(a.getByRole('heading',{name:'Contrato fictício revisado',exact:true})).toBeVisible()
+   await b.getByRole('button',{name:'Salvar negociação',exact:true}).click()
+   await expect(b.getByText(/Outra sessão alterou a negociação/)).toBeVisible()
+   await expect(b.getByRole('button',{name:'Recuperar meu rascunho para revisar',exact:true})).toBeVisible()
   })
-  await submit.click()
-  try{await expect(d.getByRole('alert')).toContainText('Informe um término igual ou posterior ao início da contratação.')}
-  catch(error){console.log('Eventos de formalização',await a.evaluate(()=>window.formalizationEvents));throw error}
-  await expect(ends).toBeFocused()
-  await expect(ends).toHaveAccessibleDescription('Informe um término igual ou posterior ao início da contratação.')
-  await expect(d.getByLabel('Confirmação administrativa')).toHaveValue('Confirmo contratação e documento fictícios')
-  await ends.fill(f.today)
-  await expect(ends).toHaveValue(f.today)
-  const reply=a.waitForResponse(response=>response.request().method()==='POST'&&response.url().includes('/rpc/hub_formalize_opportunity'))
-  await submit.click()
-  const saved=await reply
-  expect(saved.request().postDataJSON().body.ends_on).toBe(f.today)
-  expect(saved.status()).toBe(200)
-  expect((await saved.json()).status).toBe('saved')
-  await expect(d).toHaveCount(0)
-  await expect(a.getByText('Contrato vinculado',{exact:true})).toBeVisible()
-  expect((await checked(f.second.client.rpc('hub_opportunity_detail',{w:f.workspace,o:op.id}))).opportunity.status).toBe('won')
-  await a.screenshot({path:'test-results/formalizacao-desktop-claro.png',fullPage:true});await a.setViewportSize({width:390,height:844});await a.evaluate(()=>document.documentElement.dataset.theme='dark');await a.screenshot({path:'test-results/formalizacao-mobile-escuro.png',fullPage:true});expect(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
- }finally{for(const c of contexts)await c.close();await f.cleanup()}
+  const dialog=a.getByRole('dialog')
+  const submit=dialog.getByRole('button',{name:'Confirmar contratação',exact:true})
+  const ends=dialog.getByLabel('Término da contratação',{exact:true})
+  await test.step('Apontar o término inválido em uma seção recolhida',async()=>{
+   await a.getByRole('tab',{name:'Propostas e contratos',exact:true}).click()
+   await a.getByRole('button',{name:'Formalizar contratação',exact:true}).click()
+   await dialog.getByLabel('Contrato assinado (PDF até 10 MB)').setInputFiles({name:'contrato-ficticio.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\nAssinatura fictícia para teste\n%%EOF')})
+   await chooseOption(dialog.getByLabel('Responsável do contrato'),f.owner.id)
+   await dialog.getByLabel('Confirmação administrativa').fill('Confirmo contratação e documento fictícios')
+   const dates=dialog.getByText('Vigência e renovação (opcional)',{exact:true})
+   await dates.click()
+   await ends.fill('2000-01-01')
+   await expect(ends).toHaveValue('2000-01-01')
+   await dates.click()
+   await expect(ends).toBeHidden()
+   await submit.click()
+   await expect(dialog.getByRole('alert')).toContainText('Informe um término igual ou posterior ao início da contratação.')
+   await expect(ends).toBeFocused()
+   await expect(ends).toHaveAccessibleDescription('Informe um término igual ou posterior ao início da contratação.')
+   await expect(dialog.getByLabel('Confirmação administrativa')).toHaveValue('Confirmo contratação e documento fictícios')
+  })
+  await test.step('Corrigir a vigência e conferir a formalização persistida',async()=>{
+   await ends.fill(f.today)
+   await expect(ends).toHaveValue(f.today)
+   const [saved]=await Promise.all([
+    a.waitForResponse(response=>response.request().method()==='POST'&&response.url().includes('/rpc/hub_formalize_opportunity'),{timeout:10_000}),
+    submit.click(),
+   ])
+   expect(saved.request().postDataJSON().body.ends_on).toBe(f.today)
+   expect(saved.status()).toBe(200)
+   expect((await saved.json()).status).toBe('saved')
+   await expect(dialog).toHaveCount(0)
+   await expect(a.getByText('Contrato vinculado',{exact:true})).toBeVisible()
+   expect((await checked(f.second.client.rpc('hub_opportunity_detail',{w:f.workspace,o:op.id}))).opportunity.status).toBe('won')
+  })
+  await test.step('Capturar a formalização em desktop e celular',async()=>{
+   await a.screenshot({path:'test-results/formalizacao-desktop-claro.png',fullPage:true})
+   await a.setViewportSize({width:390,height:844})
+   await a.evaluate(()=>document.documentElement.dataset.theme='dark')
+   await a.screenshot({path:'test-results/formalizacao-mobile-escuro.png',fullPage:true})
+   expect(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+  })
+ }finally{
+  try{await Promise.all(contexts.map(context=>context.close()))}finally{await f.cleanup()}
+ }
 })
 
 test('Pipeline e CSV: recorte completo, valores negados e conversão sem inventar histórico legado',async()=>{
