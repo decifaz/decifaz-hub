@@ -203,7 +203,7 @@ A migração `20261211165517_interacao_oportunidade.sql` acrescenta a RPC de int
 
 ## Corrigir gravações recusadas
 
-Ao editar atividades ou formalizar um contrato, recusas de sessão, permissão e conexão recebem orientações próprias. A formalização confere término e renovação antes do envio do PDF. O erro de campo aparece junto ao controle e abre a seção correspondente. Os dados preenchidos permanecem disponíveis para correção.
+Ao editar atividades ou formalizar um contrato, recusas de sessão, permissão e conexão recebem orientações próprias. A formalização confere término e renovação antes do envio do PDF. O erro de campo aparece junto ao controle e abre a seção correspondente. Os dados preenchidos permanecem disponíveis para correção. O diálogo mantém a proposta escolhida se outra sessão aprovar uma alternativa. Se a versão selecionada ficar indisponível, escolha explicitamente uma versão aprovada. Ao trocar de versão, selecione o PDF correspondente e confira novamente a confirmação administrativa e a decisão sobre previsões. Datas e responsável continuam preenchidos.
 
 A proposta aberta pela ficha preserva o identificador do rascunho ao reenviar depois de uma falha de conexão. O cadastro direto de contratos abre a vigência se o término ou a renovação preceder o início. Na baixa manual, informe uma data até o dia atual em Fortaleza e valor maior que zero. Esses campos são conferidos antes do envio.
 

@@ -108,6 +108,61 @@ test('Documento da proposta é privado e imutável; nova versão impede formaliz
  }finally{await f.cleanup()}
 })
 
+test('Formalização mantém a proposta escolhida quando outra sessão aprova uma alternativa',async({page})=>{
+ const f=await operationalFixture()
+ try{
+  const {op,id}=await accepted(f)
+  sql(`insert into hub_private.journey_settings values('${f.workspace}',true)`)
+  await page.addInitScript(s=>localStorage.setItem('sb-127-auth-token',JSON.stringify(s)),f.owner.session)
+  await page.goto('/')
+  await page.getByRole('navigation').getByRole('button',{name:'Triagem comercial',exact:true}).click()
+  await page.getByRole('button',{name:'Contrato fictício',exact:true}).click()
+  await page.getByRole('tab',{name:'Propostas e contratos',exact:true}).click()
+  await page.getByRole('button',{name:'Formalizar contratação',exact:true}).click()
+  const dialog=page.getByRole('dialog')
+  const proposal=dialog.getByLabel('Proposta aprovada')
+  const document=dialog.getByLabel('Contrato assinado (PDF até 10 MB)')
+  const confirmation=dialog.getByLabel('Confirmação administrativa')
+  const forecasts=dialog.getByLabel('Confirmo gerar previsões da implantação e mensalidades contratadas')
+  const submit=dialog.getByRole('button',{name:'Confirmar contratação',exact:true})
+  const pdf=name=>({name,mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\nContrato fictício\n%%EOF')})
+  await expect(proposal).toHaveValue(id)
+  await document.setInputFiles(pdf('contrato-original-ficticio.pdf'))
+  await chooseOption(dialog.getByLabel('Responsável do contrato'),f.owner.id)
+  await forecasts.check()
+  await confirmation.fill('Confirmação da proposta original fictícia')
+
+  const alternate='00000000-0000-4000-8000-000000000001'
+  const body={id:alternate,series_id:alternate,version:1,record:{title:'Alternativa fictícia',scope:'Escopo da alternativa fictícia',setup:3500,monthly:200,terms:'Condições alternativas fictícias',services:[],validity:f.today}}
+  let revision=op.revision
+  for(const proposalBody of [body,{...body,record:null,decision:'Enviada',occurred:f.today,evidence:'Envio fictício',channel:'Reunião'},{...body,record:null,decision:'Aceita',occurred:f.today,evidence:'Aceite administrativo fictício'}]){
+   const result=await checked(f.second.client.rpc('hub_opportunity_command',{w:f.workspace,o:op.id,expected_revision:revision,operation_id:uuid(),command:'proposal',body:proposalBody}))
+   expect(result.status).toBe('saved')
+   revision=result.current.opportunity.revision
+  }
+  await submit.click()
+  await expect(dialog.getByRole('alert')).toContainText('Outra sessão alterou a oportunidade.')
+  await expect(proposal.getByRole('option',{name:'Alternativa fictícia · v1'})).toHaveCount(1)
+  await expect(proposal).toHaveValue(id)
+  await expect(confirmation).toHaveValue('Confirmação da proposta original fictícia')
+  await expect(document).toHaveValue(/contrato-original-ficticio\.pdf/)
+  await expect(forecasts).toBeChecked()
+  expect(await checked(f.second.client.from('hub_contracts').select('id').eq('opportunity_id',op.id))).toEqual([])
+
+  await proposal.selectOption(alternate)
+  await expect(dialog).toContainText('Escopo da alternativa fictícia')
+  await expect(document).toHaveValue('')
+  await expect(confirmation).toHaveValue('')
+  await expect(forecasts).not.toBeChecked()
+  await document.setInputFiles(pdf('contrato-alternativo-ficticio.pdf'))
+  await confirmation.fill('Confirmação da alternativa fictícia')
+  await submit.click()
+  await expect(dialog).toHaveCount(0)
+  const contracts=await checked(f.second.client.from('hub_contracts').select('proposal_id').eq('opportunity_id',op.id))
+  expect(contracts).toEqual([{proposal_id:alternate}])
+ }finally{await f.cleanup()}
+})
+
 test('Editor de proposta: conflito visível preserva rascunho e exige revisão sem expor preço',async({page})=>{
  const f=await operationalFixture();try{
   sql(`insert into hub_private.journey_settings values('${f.workspace}',true)`)
