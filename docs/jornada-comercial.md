@@ -238,3 +238,5 @@ Na aba **Diagnóstico e soluções**, selecionar uma solução marca sua identif
 O envio comprovado vem da data da versão na proposta. Uma contratação registrada vem do contrato vinculado à versão, com a situação atual do contrato. A ficha pode mostrar ambas as evidências mesmo que a solução não esteja mais selecionada. Os snapshots guardam a referência mesmo após renomear a solução. Propostas antigas sem IDs exibem o nome histórico como uma referência separada. A consulta usa as views e políticas atuais e não inclui valores.
 
 A migração 20261212042758 acrescenta a lista de validações e estende a RPC existente com revisão, isolamento e recibo. Aplique primeiro a migração e valide as operações no ambiente de homologação. Depois publique o frontend. Para recuperar, retorne ao frontend anterior e mantenha as validações e o histórico gravados.
+
+O diretório de responsáveis mantém a última consulta bem-sucedida do próprio espaço durante uma atualização. Uma recusa da consulta limpa o resultado; o servidor continua conferindo vínculo ativo e permissões em cada gravação. Isso evita que uma atualização em segundo plano invalide temporariamente o formulário aberto.

@@ -2,9 +2,17 @@ import {useEffect,useState} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 export type WorkspacePerson={id:string;name:string;active:boolean}
 export function useWorkspacePeople(client:SupabaseClient,workspace:string,revision=0){
- const [result,setResult]=useState<{workspace:string;people:WorkspacePerson[]}>()
- useEffect(()=>{let current=true;setResult(undefined);if(workspace)void client.rpc('hub_registry_people',{w:workspace}).then(r=>{if(current&&!r.error)setResult({workspace,people:r.data??[]})});return()=>{current=false}},[client,workspace,revision])
- return result?.workspace===workspace?result.people:[]
+ const [result,setResult]=useState<{client:SupabaseClient;workspace:string;people:WorkspacePerson[]}>()
+ useEffect(()=>{
+  let current=true
+  setResult(previous=>previous?.client===client&&previous.workspace===workspace?previous:undefined)
+  if(workspace)void client.rpc('hub_registry_people',{w:workspace}).then(r=>{
+   if(!current)return
+   setResult(r.error?undefined:{client,workspace,people:r.data??[]})
+  })
+  return()=>{current=false}
+ },[client,workspace,revision])
+ return result?.client===client&&result.workspace===workspace?result.people:[]
 }
 export function memberOwner(owner:string,people:WorkspacePerson[],id?:string|null){
  // Resolve only explicit IDs or the exact technical fallback emitted by the old

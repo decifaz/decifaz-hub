@@ -76,8 +76,21 @@ test('Navegador: duas sessões revisam conflito e formalizam com PDF sem recadas
    await expect(ends).toHaveValue('2000-01-01')
    await dates.click()
    await expect(ends).toBeHidden()
-   await submit.click()
-   await expect(dialog.getByRole('alert')).toContainText('Informe um término igual ou posterior ao início da contratação.')
+   const owner=dialog.getByRole('combobox',{name:'Responsável do contrato',exact:true})
+   const ownerName=await owner.inputValue()
+   expect(ownerName).not.toBe('')
+   let releaseDirectory
+   const gate=new Promise(resolve=>{releaseDirectory=resolve})
+   const directory='**/rest/v1/rpc/hub_registry_people'
+   await a.route(directory,async route=>{await gate;await route.continue()},{times:1})
+   try{
+    const requested=a.waitForRequest(request=>request.url().includes('/rpc/hub_registry_people'))
+    await a.evaluate(workspace=>{const channel=new BroadcastChannel('decifaz-work-'+workspace);channel.postMessage('changed');channel.close()},f.workspace)
+    await requested
+    await expect(owner).toHaveValue(ownerName)
+    await submit.click()
+    await expect(dialog.getByRole('alert')).toContainText('Informe um término igual ou posterior ao início da contratação.')
+   }finally{releaseDirectory()}
    await expect(ends).toBeFocused()
    await expect(ends).toHaveAccessibleDescription('Informe um término igual ou posterior ao início da contratação.')
    await expect(dialog.getByLabel('Confirmação administrativa')).toHaveValue('Confirmo contratação e documento fictícios')
