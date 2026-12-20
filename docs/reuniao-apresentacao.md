@@ -17,3 +17,9 @@ O seletor nativo usa `navigator.mediaDevices.getDisplayMedia`, em contexto segur
 `npm run check`; `node scripts/local-validation.mjs meeting-studio-real.spec.mjs`. Dados fictícios locais: pauta/respostas persistidas e lidas por outra sessão, visão limpa sem nota interna ou preços não selecionados, captura via MediaStream sintético no navegador, encerramento e NotAllowedError. A automação não comprova transmissão entre participantes, que não é anunciada como recurso do Hub.
 
 Não há nova migração nem alteração de runtime da Edge nesta parte. Após #19/#20 e suas migrações, publicar o frontend somente com autorização. Recuperação: frontend do #20; campos opcionais continuam preservados no JSON e as políticas do banco permanecem. Checks/SHA finais constam no PR `feat/reuniao-apresentacao`. Sem publicação nesta rodada.
+
+## Ata e encaminhamento comercial
+
+Ao registrar ou editar uma reunião, a situação e o resumo do diagnóstico aparecem no início, seguidos dos demais dados principais e da pauta. Quando o estabelecimento já está definido pelo contexto da ficha, o nome continua no título e o vínculo é preservado. Abra **Soluções para apresentar** para escolher materiais e **Encaminhamento e acompanhamento** para informar a próxima ação, responsável e prazo, criar atividade ou atualizar o CRM. Os detalhes permanecem no rascunho quando recolhidos. Se uma atividade foi solicitada e falta um campo obrigatório, a seção abre e o foco vai ao campo inválido.
+
+O botão **Modo reunião** continua abrindo o roteiro consultivo e as soluções para a condução. A apresentação e os controles de captura permanecem disponíveis conforme suas regras existentes. O salvamento usa os mesmos registros, revisões e RPCs; recolher seções não apaga conteúdo. A correção é somente frontend e pode ser recuperada pelo deployment anterior.
