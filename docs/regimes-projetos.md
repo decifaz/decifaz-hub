@@ -17,6 +17,8 @@ Uma aprovação registra uma revisão imutável com autor e horário. Um novo ra
 
 ## Decisões para apuração e contabilização
 
+**Situação em 20/12/2026:** os sócios ainda precisam definir a política de distribuição. A administração registra condições específicas e titularidade dos recebimentos com evidência. A base de cálculo (bruta ou líquida), as atividades elegíveis, custos/impostos, precedência por escopo e o momento de apuração/repasse permanecem em aberto. Percentuais discutidos continuam sem aplicação automática. Essa pendência aparece na tela de regime do projeto.
+
 Antes de usar as condições para calcular, confirme quem recebe os valores em cada escopo, qual base incide sobre receita efetivamente recebida, como tratar impostos, custos, estornos e câmbio e de que forma um serviço compartilhado substitui ou complementa a regra do projeto. Atividade individual e participação compartilhada podem ser registradas separadamente quando houver evidência. Percentuais discutidos que ainda dependem de confirmação permanecem fora do cálculo.
 
 O registro da decisão não cria previsão, pagamento, despesa, recebimento ou saldo. Nenhum projeto antigo é classificado automaticamente. A titularidade precisa ser conhecida antes de tratar recebimento de terceiro como caixa disponível da empresa.

@@ -127,6 +127,7 @@ export function ProjectRegimes({client,workspace,project,services,people,admin,r
  return <section className="dialog-body settings" aria-label="Regime do projeto">
   <h3>Regime do projeto</h3>
   <p>Registre as condições acordadas por projeto ou serviço. A aprovação registra a decisão e a referência. Consulte previsões e recebimentos na área financeira.</p>
+  <p className="view-hint"><strong>Política de distribuição a definir.</strong> A aprovação conserva as condições acordadas. A apuração automática de repasses depende da definição de base de cálculo, atividades elegíveis, custos, impostos e momento do repasse.</p>
   {!versions&&!failed&&<p role="status">Consultando revisões…</p>}
   {failed&&<p role="alert">Não foi possível consultar as revisões. <button type="button" className="text-button" onClick={()=>setPass(value=>value+1)}>Tentar novamente</button></p>}
   {versions&&!failed&&<>

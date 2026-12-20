@@ -56,6 +56,7 @@ test('Regime do projeto: revisão, aprovação administrativa e leitura financei
   await page.getByRole('button',{name:'Pedidos digitais · Horizonte',exact:true}).click()
   await recordTab(page,'Regime financeiro')
   const panel=page.getByRole('region',{name:'Regime do projeto',exact:true})
+  await expect(panel.getByText('Política de distribuição a definir.',{exact:true})).toBeVisible()
   await panel.getByRole('combobox',{name:'Escopo do regime',exact:true}).selectOption(scope)
   await expect(panel.getByText('Rascunho aguardando aprovação',{exact:true})).toBeVisible()
   await panel.getByRole('checkbox',{name:/Confirmo que as condições/}).check()
