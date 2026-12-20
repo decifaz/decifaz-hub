@@ -240,3 +240,11 @@ O envio comprovado vem da data da versão na proposta. Uma contratação registr
 A migração 20261212042758 acrescenta a lista de validações e estende a RPC existente com revisão, isolamento e recibo. Aplique primeiro a migração e valide as operações no ambiente de homologação. Depois publique o frontend. Para recuperar, retorne ao frontend anterior e mantenha as validações e o histórico gravados.
 
 O diretório de responsáveis mantém a última consulta bem-sucedida do próprio espaço durante uma atualização. Uma recusa da consulta limpa o resultado; o servidor continua conferindo vínculo ativo e permissões em cada gravação. Isso evita que uma atualização em segundo plano invalide temporariamente o formulário aberto.
+
+### Diagnóstico de recusas ao salvar proposta
+
+O editor e a mesa de oportunidades passam a distinguir falta de acesso, estabelecimento indisponível, autorização de aceite e condições comerciais, dados inválidos, vínculo de reunião, versão, data, evidência e transição de situação. A interface traduz apenas códigos conhecidos em orientações e preserva o rascunho. A descrição interna do servidor não é exibida automaticamente.
+
+A migração `20261220180000_diagnostico_proposta.sql` expande a RPC de propostas e mantém uma única implementação de gravação com as mesmas verificações, bloqueios, auditoria e restrições financeiras. O contrato de retorno booleano de `hub_save_proposal` continua disponível para o frontend anterior. Em banco ainda sem a RPC nova, o frontend recorre à anterior somente se a API informar que a função não existe. Na mesa de oportunidades, o comando continua atômico e propaga o motivo específico da recusa.
+
+Para publicar após revisão, aplique a migração antes deste frontend e confirme que uma proposta inválida não é gravada, que a versão vigente e as permissões são preservadas e que o frontend anterior continua utilizável. Para recuperar, volte ao frontend anterior preservando a expansão do banco. A regressão `currency-real.spec.mjs` verifica as recusas, compatibilidade e reenvio com dados fictícios.
