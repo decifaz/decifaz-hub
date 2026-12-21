@@ -32,3 +32,6 @@ As sugestões com nome ou equivalente já presente no espaço ficam fora da list
 A ampliação do portfólio é de frontend. A publicação segue o fluxo de PR para dev e promoção posterior. Em caso de recuperação, volte ao frontend anterior. Os cadastros gravados usam o formato normal do catálogo e permanecem disponíveis.
 
 Uma próxima avaliação deve medir necessidades e aderência por solução na negociação, com segmento de referência verificável. Use apenas eventos explícitos ao publicar indicadores por segmento. A falta de confirmação deve permanecer visível como informação indisponível.
+## Recuperação de gravação
+
+O catálogo preserva os campos após recusas de sessão, permissão e conexão. Se o servidor recusar um nome duplicado, procure a solução também entre as arquivadas. Conflitos de revisão exibem a versão atual e permitem recuperar o rascunho para conferência antes de salvar.
