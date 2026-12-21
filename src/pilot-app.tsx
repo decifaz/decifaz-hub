@@ -491,11 +491,11 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
    {activityEditor&&<ActivityEditor key={workspace+':'+(activityEditor.item?.id??activityEditor.leadId??'new')} client={client!} workspace={workspace} {...activityEditor} leads={commercialData.leads} close={()=>setActivityEditor(undefined)} saved={()=>{setNotice('Atividade salva.');changed()}}/>}
    {page==='ficha'&&can(role,'commercial')&&lead&&<TriageHistory client={client!} workspace={workspace} lead={lead.id} people={people} revision={revision}/>}
    {can(role,'commercial',true)&&lead&&editor==='triage'&&<TriageEditor classifications={classifications.items} people={people} solutionOptions={catalog.filter(s=>s.active).map(s=>s.name)} lead={lead} triage={selectedTriage&&fullTriage(selectedTriage)} team={[]} close={()=>setEditor(null)}
-    save={async(triage,updatedLead)=>{const r=await saveTriage(client!,workspace,triage,updatedLead);if(r.error){setError('Não foi possível salvar a triagem. Confira critérios, acesso e evidências.');return false}if(r.data?.status==='conflict'){const current=fullLead(r.data.current);return {status:'conflict',lead:current,triage:r.data.triage?fullTriage(r.data.triage):{...triage,completed:false}}}if(r.data?.status==='saved'){
+    save={async(triage,updatedLead)=>{const r=await saveTriage(client!,workspace,triage,updatedLead);if(r.error)throw {...r.error,status:r.status};if(r.data?.status==='conflict'){const current=fullLead(r.data.current);return {status:'conflict',lead:current,triage:r.data.triage?fullTriage(r.data.triage):{...triage,completed:false}}}if(r.data?.status==='saved'){
      const item=r.data.current as PilotLead,savedTriage=r.data.triage as TriageRow
      setLeads(rows=>rows.map(row=>row.id===item.id?item:row))
      setTriages(rows=>[...rows.filter(row=>row.lead_id!==item.id),savedTriage])
-    }
+    }else return false
     setDraft({...draft,name:updatedLead.name,segment:updatedLead.segment,city:updatedLead.city});changed();setNotice('Triagem salva.');return true}}/>}
    {can(role,'commercial',true)&&lead&&editor==='meeting'&&<MeetingEditor manualOwners={people} solutionOptions={catalog.filter(s=>s.active).map(s=>s.name)} presentation={<ClientPresentation lead={lead} meeting={meeting} solutions={catalog} proposals={proposals} financial={can(role,'finance')}/>} data={meetingContext} item={meeting} leadId={lead.id} lockLead close={()=>setEditor(null)}
     save={(item,follow,advance)=>write(()=>saveMeeting(client!,workspace,item,follow,advance),undefined,{throwOnError:true})}/>}
