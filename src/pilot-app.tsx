@@ -497,8 +497,8 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
      setTriages(rows=>[...rows.filter(row=>row.lead_id!==item.id),savedTriage])
     }
     setDraft({...draft,name:updatedLead.name,segment:updatedLead.segment,city:updatedLead.city});changed();setNotice('Triagem salva.');return true}}/>}
-   {can(role,'commercial',true)&&lead&&editor==='meeting'&&<MeetingEditor ownerSuggestions={people.filter(p=>p.active).map(p=>p.name)} solutionOptions={catalog.filter(s=>s.active).map(s=>s.name)} presentation={<ClientPresentation lead={lead} meeting={meeting} solutions={catalog} proposals={proposals} financial={can(role,'finance')}/>} data={meetingContext} item={meeting} leadId={lead.id} lockLead close={()=>setEditor(null)}
-    save={(item,follow,advance)=>write(()=>saveMeeting(client!,workspace,item,follow,advance))}/>}
+   {can(role,'commercial',true)&&lead&&editor==='meeting'&&<MeetingEditor manualOwners={people} solutionOptions={catalog.filter(s=>s.active).map(s=>s.name)} presentation={<ClientPresentation lead={lead} meeting={meeting} solutions={catalog} proposals={proposals} financial={can(role,'finance')}/>} data={meetingContext} item={meeting} leadId={lead.id} lockLead close={()=>setEditor(null)}
+    save={(item,follow,advance)=>write(()=>saveMeeting(client!,workspace,item,follow,advance),undefined,{throwOnError:true})}/>}
    {proposalModal&&<ProposalEditor catalog={catalog} readOnly={!can(role,'commercial',true)} financial={can(role,'finance')} canSetPrices={administrator} canAccept={administrator} key={proposalModal.id??proposalModal.meetingId??'new'} data={commercialData}
     item={proposals.find(item=>item.id===proposalModal.id)} leadId={proposalModal.leadId} meetingId={proposalModal.meetingId}
     open={id=>setProposalModal({id})} close={()=>setProposalModal(undefined)}

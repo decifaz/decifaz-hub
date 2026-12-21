@@ -4,6 +4,8 @@ Parte 2 de Comercial e Gerencial. Depende de #20 (catálogo), que depende de #19
 
 Na ficha do estabelecimento, registre/edite uma reunião. Prepare pauta e soluções, abra Modo reunião para percorrer as perguntas consultivas, marque as realizadas e anote respostas. Volte à ficha completa para diagnóstico, situação, próxima ação, responsável e prazo. O salvamento usa a RPC `hub_save_meeting` existente; pauta, respostas, perguntas e seleção ficam no JSON da reunião. O acompanhamento usa a chave única da reunião e não duplica atividade em salvamentos repetidos. Ao concluir, a proposta pode reutilizar o diagnóstico. Mantidos os guardas de Ganho e o aceite administrativo.
 
+Na reunião aberta pelo CRM, **Responsável pelo acompanhamento** sugere integrantes ativos. Abra a lista ou digite parte do nome, mesmo sem acentos. Confirme a opção ou mantenha o nome em texto. A reunião vinculada a uma oportunidade que exige conta responsável continua usando o identificador do integrante. Se a gravação falhar, corrija o campo ou tente novamente no próprio editor. O rascunho permanece disponível enquanto o editor estiver aberto.
+
 ## Visão do cliente e captura
 
 Escolha explicitamente soluções na área Visão para o cliente e abra a janela limpa. Ela recebe somente nome do estabelecimento, conteúdo das soluções escolhidas e, opcionalmente, valores de versões de propostas selecionados por usuário autorizado a consultar Financeiro. Preços começam desmarcados. Notas, respostas, histórico, condições e contexto interno não são copiados. O HTML usa escape de texto e remove `opener`; a apresentação é uma janela local, não um link público nem um novo endpoint de acesso a dados.
