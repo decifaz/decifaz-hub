@@ -187,6 +187,8 @@ test('Registro breve pela mesa comercial aparece no histórico com acompanhament
  const f=await operationalFixture()
  try{
   sql(`insert into hub_private.journey_settings values('${f.workspace}',true)`)
+  await checked(f.admin.from('hub_commercial_classifications').update({label:'Retorno da equipe fictícia'}).eq('workspace_id',f.workspace).eq('kind','action').eq('id','followup').select('id').single())
+  await checked(f.admin.from('hub_commercial_classifications').update({active:false}).eq('workspace_id',f.workspace).eq('kind','action').eq('id','interest').select('id').single())
   const created=await checked(f.owner.client.rpc('hub_save_opportunity',{
    w:f.workspace,o:null,expected_revision:null,operation_id:randomUUID(),
    body:{company_id:f.prospect,title:'Interação breve fictícia'}
@@ -202,7 +204,17 @@ test('Registro breve pela mesa comercial aparece no histórico com acompanhament
   await modal.getByRole('combobox',{name:'Resultado da interação',exact:true}).selectOption('waiting')
   await modal.getByRole('textbox',{name:'Resumo da interação',exact:true}).fill('Cliente fictício vai revisar com a equipe.')
   await modal.getByRole('checkbox',{name:'Programar acompanhamento',exact:true}).check()
-  await modal.getByRole('combobox',{name:'Próxima ação',exact:true}).selectOption('Fazer acompanhamento')
+  await modal.getByText('Ver sugestões de ação',{exact:true}).click()
+  const suggestions=modal.getByRole('combobox',{name:'Usar título do catálogo',exact:true})
+  await expect(suggestions.getByRole('option',{name:'Confirmar interesse',exact:true})).toHaveCount(0)
+  await suggestions.selectOption('followup')
+  const title=modal.getByRole('textbox',{name:'Próxima ação',exact:true})
+  await expect(title).toHaveValue('Retorno da equipe fictícia')
+  await title.fill('Retorno da equipe fictícia por telefone')
+  await modal.getByRole('checkbox',{name:'Programar acompanhamento',exact:true}).uncheck()
+  await expect(title).toHaveCount(0)
+  await modal.getByRole('checkbox',{name:'Programar acompanhamento',exact:true}).check()
+  await expect(title).toHaveValue('Retorno da equipe fictícia por telefone')
   await modal.getByLabel('Prazo do acompanhamento',{exact:true}).fill(f.today)
   await modal.getByRole('button',{name:'Registrar interação',exact:true}).click()
   await expect(modal).toHaveCount(0)
@@ -211,7 +223,11 @@ test('Registro breve pela mesa comercial aparece no histórico com acompanhament
   await page.getByRole('tab',{name:'Negociação',exact:true}).click()
   await expect(page.getByRole('textbox',{name:'Observação relevante',exact:true})).toHaveValue('Rascunho separado da negociação.')
   const current=await checked(f.second.client.rpc('hub_opportunity_detail',{w:f.workspace,o:created.current.opportunity.id}))
-  expect(current.activities[0]).toMatchObject({title:'Fazer acompanhamento',assigned_user_id:f.owner.id,due_on:f.today})
+  expect(current.activities[0]).toMatchObject({title:'Retorno da equipe fictícia por telefone',assigned_user_id:f.owner.id,due_on:f.today})
+  await page.getByRole('button',{name:'Registrar interação',exact:true}).click()
+  await modal.getByRole('checkbox',{name:'Atualizar o acompanhamento atual',exact:true}).check()
+  await expect(modal.getByRole('textbox',{name:'Próxima ação',exact:true})).toHaveValue('Retorno da equipe fictícia por telefone')
+  await modal.getByRole('button',{name:'Cancelar',exact:true}).click()
  }finally{await f.cleanup()}
 })
 test('Seletor da empresa usa a busca autorizada e descarta resposta atrasada',async({page})=>{
