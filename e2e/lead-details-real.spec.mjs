@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test'
+import {mkdir} from 'node:fs/promises'
 import {chooseOption} from './helpers/choose-option.mjs'
 import {operationalFixture,checked} from './helpers/operational-fixture.mjs'
 import {sql} from './helpers/local-db.mjs'
@@ -102,9 +103,14 @@ test('Ficha: campo pesquisável único, Markdown seguro, texto sem rolagem inter
   await expect(dossier.locator('.markdown-text strong').first()).toHaveText('Dores:');await expect(dossier.getByText('<b>sem HTML</b>')).toBeVisible();await expect(dossier.locator('.markdown-text b')).toHaveCount(0)
   // Printing shows only the ficha with the full text, and nothing of it stays in the page afterwards.
   await expect(p.locator('.lead-print')).toHaveCount(0)
+  await p.evaluate(()=>{document.documentElement.dataset.theme='dark'})
   await p.evaluate(()=>dispatchEvent(new Event('beforeprint')));await p.emulateMedia({media:'print'})
   const sheet=p.locator('.lead-print');await expect(sheet).toBeVisible();await expect(sheet.getByRole('heading',{name:'Studio Aurora · fictício'})).toBeVisible();await expect(sheet.getByText('item 25',{exact:true})).toBeVisible()
+  await expect(p.locator('html')).toHaveCSS('background-color','rgb(255, 255, 255)')
+  await expect(sheet.locator('dl > div').filter({has:p.getByText('item 25',{exact:true})})).toHaveCSS('break-inside','auto')
   await expect(p.getByRole('button',{name:'Salvar lead',exact:true})).toBeHidden();await expect(sheet.locator('input,textarea,select,button')).toHaveCount(0)
+  await mkdir('.validation/lead-print',{recursive:true})
+  await p.pdf({path:'.validation/lead-print/ficha-ficticia.pdf',format:'A4',printBackground:true})
   await p.emulateMedia({media:'screen'});await p.evaluate(()=>dispatchEvent(new Event('afterprint')));await expect(p.locator('.lead-print')).toHaveCount(0)
  }finally{await c.close();await f.cleanup()}
 })
