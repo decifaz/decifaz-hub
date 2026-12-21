@@ -2,6 +2,7 @@ import {test,expect} from '@playwright/test'
 import {randomUUID} from 'node:crypto'
 import {operationalFixture,checked} from './helpers/operational-fixture.mjs'
 import {sql} from './helpers/local-db.mjs'
+import {chooseOption} from './helpers/choose-option.mjs'
 
 test.skip(process.env.HUB_REAL_E2E!=='1','Somente Supabase local.')
 const report={
@@ -73,14 +74,25 @@ test('Jornada registra relato anterior com novo cadastro e reabre suas pendênci
   await page.getByLabel('Cadastrar nova empresa',{exact:true}).check()
   await page.getByLabel('Nome da empresa',{exact:true}).fill('Empresa argentina fictícia')
   await page.getByLabel('Serviço negociado',{exact:true}).fill('Atendimento digital fictício')
-  await page.getByLabel('País',{exact:true}).selectOption('AR')
+  const country=page.getByRole('combobox',{name:'País',exact:true})
+  await country.fill('arge');await expect(page.getByRole('option',{name:'Argentina',exact:true})).toBeVisible();await country.press('ArrowDown');await country.press('Enter')
   await page.getByLabel('Situação informada',{exact:true}).selectOption('agreement')
   await page.getByRole('button',{name:'Escopo, evidência e pendências',exact:true}).click()
   await page.getByLabel('Pendências comerciais e contratuais',{exact:true}).fill('Receber confirmação de escopo.')
   await page.getByRole('button',{name:'Condições informadas · acesso financeiro',exact:true}).click()
   await page.getByLabel('Moeda',{exact:true}).selectOption('ARS')
   await page.getByLabel('Valor de manutenção',{exact:true}).fill('50000')
+  let failedAttempt
+  await page.route('**/rest/v1/rpc/hub_save_external_negotiation',route=>{
+   failedAttempt=route.request().postDataJSON().operation_id
+   return route.fulfill({status:503,json:{message:'Detalhe interno fictício'}})
+  },{times:1})
   await page.getByRole('button',{name:'Salvar relato externo',exact:true}).click()
+  await expect(page.getByRole('alert')).toContainText('A conexão com o serviço falhou.')
+  await expect(country).toHaveValue('Argentina');await expect(page.getByLabel('Valor de manutenção',{exact:true})).toHaveValue('50000')
+  const saved=page.waitForResponse(r=>r.url().includes('/rpc/hub_save_external_negotiation')&&r.request().method()==='POST')
+  await page.getByRole('button',{name:'Salvar relato externo',exact:true}).click()
+  expect((await saved).request().postDataJSON().operation_id).toBe(failedAttempt)
   const panel=page.getByRole('region',{name:'Relato de negociação externa',exact:true})
   await expect(panel).toContainText('Concordância comercial informada')
   await expect(panel).toContainText('Periodicidade a confirmar')
@@ -107,7 +119,7 @@ test('Relato externo reutiliza a empresa escolhida no campo único de busca',asy
   await page.getByRole('combobox',{name:'Empresa existente',exact:true}).fill('studio aurora')
   await page.getByRole('listbox',{name:'Opções disponíveis'}).getByRole('option',{name:/Studio Aurora/}).click()
   await page.getByLabel('Serviço negociado',{exact:true}).fill('Teste de relato no cadastro existente')
-  await page.getByLabel('País',{exact:true}).selectOption('BR')
+  await chooseOption(page.getByLabel('País',{exact:true}),'BR','Brasil')
   await page.getByRole('button',{name:'Salvar relato externo',exact:true}).click()
   await expect(page.getByRole('region',{name:'Relato de negociação externa',exact:true})).toContainText('Teste de relato no cadastro existente')
   const item=await checked(f.owner.client.from('hub_opportunities').select('lead_id').eq('workspace_id',f.workspace).eq('title','Teste de relato no cadastro existente').single())

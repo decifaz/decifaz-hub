@@ -2,13 +2,16 @@ import {CompanySearch} from './company-search'
 import type {SearchOption} from './search-select'
 import {useEffect,useId,useState} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
-import {addressCountries,countryName} from './address-lookup'
+import {countryName} from './address-lookup'
+import {CountrySelect} from './country-select'
 import {MemberIdSelect} from './classification-fields'
 import {dateLabel,day,money} from './domain'
 import {SecondaryFields} from './portal-patterns'
 import {useSessionDraft} from './session-drafts'
-import {Field} from './ui'
+import {Field,OptionGroup} from './ui'
 import {WorkflowForm} from './workflow-form'
+import {saveFailureMessage} from './save-failure'
+import {useSaveIssue} from './use-save-issue'
 import type {WorkspacePerson} from './workspace-people'
 
 type Finance={currency:'BRL'|'ARS'|null;setup:number|null;maintenance:number|null;maintenance_period:string|null}
@@ -37,17 +40,17 @@ export function ExternalNegotiationForm({client,workspace,people,target,report,c
   maintenance:editableMoney(report?.finance?.maintenance),period:report?.finance?.maintenance_period??'',
  }))
  const [attempt,setAttempt,clearAttempt]=useSessionDraft(key+':operation',()=>({id:'',payload:''}))
- const [busy,setBusy]=useState(false),[error,setError]=useState(''),[conflict,setConflict]=useState<Report|null>()
- const group=useId(),description=useId()
+ const [busy,setBusy]=useState(false),[conflict,setConflict]=useState<Report>()
+ const {attachForm,messageAt,setIssue,clearFieldIssue}=useSaveIssue(busy)
+ const description=useId()
  const update=(patch:Partial<typeof draft>)=>setDraft(previous=>({...previous,...patch}))
  const locked=busy||conflict!==undefined
- const failure=(code:unknown)=>code==='42501'?'Seu vínculo ou suas permissões mudaram. Seu rascunho foi preservado.':'Confira os campos do relato e tente novamente. Seu rascunho foi preservado.'
  async function submit(){
   if(locked)return
   if(!target&&!draft.newCompany&&!draft.company?.id){
-   setError('Escolha uma empresa disponível no resultado atual.');return
+   setIssue({field:'company',message:'Escolha uma empresa disponível no resultado atual.'});return
   }
-  setError('');setBusy(true)
+  setIssue(undefined);setBusy(true)
   const body={
    service:draft.service,country:draft.country,reported_on:draft.date,report_kind:draft.kind,
    scope:draft.scope,evidence:draft.evidence,pending:draft.pending,
@@ -59,38 +62,40 @@ export function ExternalNegotiationForm({client,workspace,people,target,report,c
   setAttempt({id,payload})
   try{
    const reply=await client.rpc('hub_save_external_negotiation',{w:workspace,o:target??null,expected_revision:draft.revision,operation_id:id,body})
-   if(reply.error){setError(failure(reply.error.code));return}
-   if(reply.data.status==='conflict'&&target){
+   if(reply.error){
+    const {code,message}=reply.error
+    if(code==='22023'&&message==='A data informada ainda não ocorreu')setIssue({field:'date',message:'Informe apenas a data em que a negociação já aconteceu.'})
+    else if(code==='22023'&&message==='Informe moeda para os valores e periodicidade somente com manutenção')setIssue({field:'currency',message:'Escolha a moeda dos valores informados. A periodicidade se aplica ao valor de manutenção.'})
+    else setIssue({message:saveFailureMessage({...reply.error,status:reply.status},'salvar este relato externo')})
+    return
+   }
+   if(reply.data?.status==='conflict'&&target){
     const latest=await client.rpc('hub_external_negotiation',{w:workspace,o:target})
-    if(latest.error){setError('Não foi possível consultar a revisão atual. Seu rascunho permanece.');return}
+    if(latest.error||!latest.data){setIssue({message:'Não foi possível consultar a revisão atual. Seu rascunho permanece. Tente novamente.'});return}
     setConflict(latest.data);return
    }
-   if(reply.data.status==='saved'){clear();clearAttempt();onSave(reply.data.opportunity_id)}
-  }catch{setError('Não foi possível confirmar a gravação. Tente novamente com o mesmo rascunho.')}
+   if(reply.data?.status==='saved'){clear();clearAttempt();onSave(reply.data.opportunity_id)}
+   else setIssue({message:'Não foi possível confirmar a gravação. Tente novamente com o mesmo rascunho.'})
+  }catch(error){setIssue({message:saveFailureMessage(error,'salvar este relato externo')})}
   finally{setBusy(false)}
  }
- return <WorkflowForm className="external-negotiation-form" onSubmit={event=>{event.preventDefault();void submit()}} aria-busy={busy} aria-describedby={description}>
+ return <WorkflowForm className="external-negotiation-form" onChangeCapture={clearFieldIssue} onSubmit={event=>{event.preventDefault();attachForm(event.currentTarget);void submit()}} aria-busy={busy} aria-describedby={description}>
   <p id={description}>Registre o que foi informado fora do Hub. Proposta, aceite, contrato e recebimento seguem as confirmações da jornada.</p>
   <fieldset disabled={busy}>
    {!target&&<>
-    <fieldset>
-     <legend>Empresa</legend>
-     <label className="checkline"><input name={group} type="radio" checked={!draft.newCompany} onChange={()=>update({newCompany:false})}/>Usar cadastro existente</label>
-     <label className="checkline"><input name={group} type="radio" checked={draft.newCompany} onChange={()=>update({newCompany:true})}/>Cadastrar nova empresa</label>
-    </fieldset>
+    <OptionGroup label="Empresa" options={['Usar cadastro existente','Cadastrar nova empresa']}
+     value={draft.newCompany?'Cadastrar nova empresa':'Usar cadastro existente'} on={choice=>update({newCompany:choice==='Cadastrar nova empresa'})}/>
     {draft.newCompany?<div className="fields">
      <Field label="Nome da empresa" required value={draft.name} on={name=>update({name})}/>
      <Field label="Cidade" value={draft.city} on={city=>update({city})}/>
-    </div>:<CompanySearch client={client} workspace={workspace} value={draft.company??null} on={company=>update({company})}/>}
+    </div>:<div data-save-field="company"><CompanySearch client={client} workspace={workspace} value={draft.company??null} on={company=>update({company})}/>{messageAt('company')}</div>}
     <MemberIdSelect label="Responsável da negociação" people={people} value={draft.owner} on={owner=>update({owner})}/>
     {!draft.owner&&<p className="field-help">Sem seleção, o responsável será o integrante que registrar o relato.</p>}
    </>}
    <Field label="Serviço negociado" required value={draft.service} on={service=>update({service})}/>
    <div className="fields">
-    <label className="field">País<select aria-label="País" required value={draft.country} onChange={event=>update({country:event.target.value})}>
-     <option value="">Selecione</option>{addressCountries.map(code=><option key={code} value={code}>{countryName(code)}</option>)}
-    </select></label>
-    <Field label="Data conhecida da negociação ou comunicação" type="date" max={day()} value={draft.date} on={date=>update({date})}/>
+    <CountrySelect value={draft.country} on={country=>update({country})}/>
+    <div data-save-field="date"><Field label="Data conhecida da negociação ou comunicação" type="date" max={day()} value={draft.date} on={date=>update({date})}/>{messageAt('date')}</div>
    </div>
    <label className="field">Situação informada<select aria-label="Situação informada" value={draft.kind} onChange={event=>update({kind:event.target.value as Report['report_kind']})}>
     {Object.entries(kindLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}
@@ -101,10 +106,10 @@ export function ExternalNegotiationForm({client,workspace,people,target,report,c
     <Field label="Pendências comerciais e contratuais" type="area" value={draft.pending} on={pending=>update({pending})}/>
    </SecondaryFields>
    {canEditFinance&&<SecondaryFields title="Condições informadas · acesso financeiro">
-    <label className="field">Moeda<select aria-label="Moeda" required={Boolean(draft.setup.trim()||draft.maintenance.trim())} value={draft.finance}
+    <div data-save-field="currency"><label className="field">Moeda<select aria-label="Moeda" required={Boolean(draft.setup.trim()||draft.maintenance.trim())} value={draft.finance}
      onChange={event=>update({finance:event.target.value as typeof draft.finance})}>
      <option value="">Ainda não definida</option><option value="BRL">BRL · real</option><option value="ARS">ARS · peso argentino</option>
-    </select></label>
+    </select></label>{messageAt('currency')}</div>
     <div className="fields">
      <label className="field">Valor de implantação<input inputMode="decimal" pattern="[0-9]{1,10}([.,][0-9]{1,2})?" value={draft.setup} onChange={event=>update({setup:event.target.value})}/></label>
      <label className="field">Valor de manutenção<input inputMode="decimal" pattern="[0-9]{1,10}([.,][0-9]{1,2})?" value={draft.maintenance} onChange={event=>update({maintenance:event.target.value})}/></label>
@@ -115,10 +120,10 @@ export function ExternalNegotiationForm({client,workspace,people,target,report,c
     <p className="field-help">Informe valores sem separadores de milhar. Os valores apenas documentam as condições relatadas.</p>
    </SecondaryFields>}
   </fieldset>
-  {error&&<p role="alert">{error}</p>}
+  {messageAt()}
   {conflict!==undefined&&<div className="draft-recovery" role="status"><p>Outra sessão alterou o relato. Sua edição foi preservada.</p>
    {conflict&&<p>Revisão {conflict.revision} · {conflict.service} · {kindLabels[conflict.report_kind]}{conflict.pending?' · '+conflict.pending:''}</p>}
-   <button type="button" className="button" onClick={()=>{update({revision:conflict?.revision??null});setConflict(undefined)}}>Conferi a revisão atual; manter rascunho</button>
+   <button type="button" className="button" onClick={()=>{update({revision:conflict.revision});setConflict(undefined)}}>Conferi a revisão atual; manter rascunho</button>
   </div>}
   <div className="actions"><button className="button primary" disabled={locked}>{busy?'Salvando relato…':'Salvar relato externo'}</button>
    <button type="button" className="button" disabled={busy} onClick={onCancel}>Cancelar</button></div>

@@ -25,13 +25,14 @@
 .shared-app .icon {min-width:40px;min-height:40px}
 .shared-app .field {font-size:.875rem;gap:6px}
 .shared-app label:has(>select),
-.shared-app label:has(>input:not([type=checkbox])),
+.shared-app label:has(>input:not(:is([type=checkbox],[type=radio]))),
 .shared-app label:has(>textarea) {display:grid;gap:6px;min-width:0;font-size:.875rem;align-content:start}
-.shared-app :is(input:not([type=checkbox]),select,textarea) {min-height:44px;font-size:var(--type-body);border-radius:var(--control-radius)}
+.shared-app :is(input:not(:is([type=checkbox],[type=radio])),select,textarea) {min-height:44px;font-size:var(--type-body);border-radius:var(--control-radius)}
 .shared-app :is(input,select,textarea,button,a,summary):focus-visible {outline:2px solid var(--accent);outline-offset:3px}
 .shared-app :is(.fields,.pilot-fields) {gap:16px}
 .shared-app label:has(>input[type=checkbox]) {display:flex;align-items:center;gap:8px;min-height:36px;font-size:.875rem;line-height:1.5}
 .shared-app input[type=checkbox] {width:18px;height:18px;accent-color:var(--accent)}
+.shared-app input[type=radio] {width:18px;height:18px;flex:none;accent-color:var(--accent)}
 .shared-app :is(.actions,.toolbar) {gap:10px}
 .shared-app .op-filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));align-items:end}
 .shared-app .op-filters label {min-width:0}
