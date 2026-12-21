@@ -41,6 +41,12 @@ export function Dialog({title,subtitle,onClose,children,wide=false,savedRevision
 }
 export function Form({onSave,onClose,children,error,label='Salvar',busy=false,guided=false}:{onSave:()=>void;onClose:()=>void;children:ReactNode;error?:string;label?:string;busy?:boolean;guided?:boolean}){
  const validation=useInvalidField()
+ const errorRef=useRef<HTMLParagraphElement>(null)
+ useLayoutEffect(()=>{
+  if(!error)return
+  errorRef.current?.scrollIntoView({block:'center',behavior:'auto'})
+  if(document.activeElement===document.body)errorRef.current?.focus({preventScroll:true})
+ },[error])
  const submit=(e:FormEvent)=>{e.preventDefault();onSave()}
- return <WorkflowForm aria-busy={busy} onInvalidCapture={guided?validation.invalid:undefined} onInputCapture={guided?validation.changed:undefined} onSubmit={submit}><div className="dialog-body">{children}{(error||(guided&&validation.validation))&&<p role="alert" className="error">{error||validation.validation}</p>}</div><div className="dialog-foot"><button type="button" className="button" disabled={busy} onClick={onClose}>Cancelar</button><button className="button primary" disabled={busy}>{label}</button></div></WorkflowForm>
+ return <WorkflowForm aria-busy={busy} onInvalidCapture={guided?validation.invalid:undefined} onInputCapture={guided?validation.changed:undefined} onSubmit={submit}><div className="dialog-body">{children}{(error||(guided&&validation.validation))&&<p ref={errorRef} tabIndex={-1} role="alert" className="form-errors">{error||validation.validation}</p>}</div><div className="dialog-foot"><button type="button" className="button" disabled={busy} onClick={onClose}>Cancelar</button><button className="button primary" disabled={busy}>{label}</button></div></WorkflowForm>
 }

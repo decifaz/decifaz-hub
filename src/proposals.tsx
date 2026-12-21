@@ -1,6 +1,7 @@
+import {saveFailureMessage} from './save-failure'
 import {WorkflowForm} from './workflow-form'
 import {ProposalSteps} from './proposal-steps'
-import {useState,type ReactNode} from 'react'
+import {useRef,useState,type ReactNode} from 'react'
 import {useViewState} from './view-state'
 import type {Solution} from './shared-catalog'
 import {FileText,Plus} from 'lucide-react'
@@ -30,9 +31,10 @@ export function ProposalEditor({data,item,leadId='',meetingId='',save,close,open
  const [decision,setDecision]=useState('')
  const [when,setWhen]=useState(day())
  const [evidence,setEvidence]=useState('')
- const [error,setError]=useState('')
+ const [draftError,setDraftError]=useState(''),[decisionError,setDecisionError]=useState('')
  const [copied,setCopied]=useState('')
  const [saving,setSaving]=useState(false)
+ const draftId=useRef<string|null>(null)
  const hasProject=!!item&&(projectExists?.(item.id)??data.projects.some(v=>v.proposalId===item.id))
  const lead=data.leads.find(l=>l.id===p.leadId)
  const meetings=data.meetings.filter(m=>m.leadId===p.leadId&&m.state==='Realizada')
@@ -47,17 +49,17 @@ export function ProposalEditor({data,item,leadId='',meetingId='',save,close,open
  const setField=(key:keyof Proposal,value:string)=>set({...p,[key]:value})
  async function saveDraft(){
   if(saving)return
-  if(!lead||!p.title.trim()||!p.scope.trim()||!p.validity||!amount.trim()||!monthly.trim()||[amount,monthly].some(x=>!Number.isFinite(Number(x))||Number(x)<0))return setError('Informe estabelecimento, título, escopo, validade e valores válidos.')
-  const id=revision||!item?uid():item.id
-  setSaving(true)
-  try{if(await save({...p,id,seriesId:group||id,version:revision?(versions[0]?.version??0)+1:item?.version??1,status:'Rascunho',title:p.title.trim(),setup:Number(amount),monthly:Number(monthly),sentAt:undefined,decisionAt:undefined,decisionNote:undefined,events:revision?[]:p.events}))close();else setError('Não foi possível salvar. Atualize a lista e confira a versão atual.')}finally{setSaving(false)}
+  if(!lead||!p.title.trim()||!p.scope.trim()||!p.validity||!amount.trim()||!monthly.trim()||[amount,monthly].some(x=>!Number.isFinite(Number(x))||Number(x)<0))return setDraftError('Informe estabelecimento, título, escopo, validade e valores válidos.')
+  const id=revision||!item?(draftId.current??=uid()):item.id
+  setDraftError('');setSaving(true)
+  try{if(await save({...p,id,seriesId:group||id,version:revision?(versions[0]?.version??0)+1:item?.version??1,status:'Rascunho',title:p.title.trim(),setup:Number(amount),monthly:Number(monthly),sentAt:undefined,decisionAt:undefined,decisionNote:undefined,events:revision?[]:p.events}))close();else setDraftError('O rascunho não foi aceito. Confira o estabelecimento e a versão vigente antes de tentar novamente.')}catch(error){setDraftError(saveFailureMessage(error,'salvar esta proposta'))}finally{setSaving(false)}
  }
  async function record(){
   if(saving)return
-  if(!item||!decision||!evidence.trim()||!when||when>day())return setError('Informe a situação, a data do ocorrido e a evidência ou contexto.')
-  setSaving(true)
+  if(!item||!decision||!evidence.trim()||!when||when>day())return setDecisionError('Informe a situação, a data do ocorrido e a evidência ou contexto.')
+  setDecisionError('');setSaving(true)
   try{if(await save(item,{status:decision,date:when,note:evidence.trim()}))close()
-  else setError('O andamento não foi salvo. Confira a versão atual, a etapa do CRM e a data do ocorrido.')}finally{setSaving(false)}
+  else setDecisionError('O andamento não foi salvo. Confira a versão atual, a etapa do CRM e a data do ocorrido.')}catch(error){setDecisionError(saveFailureMessage(error,'registrar o andamento desta proposta'))}finally{setSaving(false)}
  }
  const controls=<ProposalSteps steps={[
   {id:'scope',title:'Serviços e escopo',content:<>
@@ -71,7 +73,7 @@ export function ProposalEditor({data,item,leadId='',meetingId='',save,close,open
   </>},
   {id:'values',title:'Valores e condições',content:<>
    <Field label="Validade" required type="date" value={p.validity} on={v=>setField('validity',v)}/>
-   {canSetPrices?<><label className="field"><span>Moeda *</span><select value={currency} required onChange={e=>{setCurrencyChosen(true);set({...p,currency:e.target.value as Currency})}}>{currencies.map(c=><option key={c} value={c}>{currencyNames[c]}</option>)}</select>{!currencyChosen&&currency==='ARS'&&<small className="muted">Sugerido porque o estabelecimento fica na Argentina. Também é possível cobrar em reais.</small>}</label><div className="fields"><Field label={'Implantação ('+currencySymbol(currency)+')'} required type="number" min={0} step="0.01" value={amount} on={setAmount}/><Field label={'Mensalidade ('+currencySymbol(currency)+')'} required type="number" min={0} step="0.01" value={monthly} on={setMonthly}/></div><Field label="Condições, limites e dependências" type="area" value={p.terms} on={v=>setField('terms',v)}/></>:<p className="muted">A definição de preços e condições é reservada à Administração. Seu escopo será salvo preservando os valores vigentes no servidor.</p>}
+   {canSetPrices?<><label className="field"><span>Moeda *</span><select value={currency} required onChange={e=>{setCurrencyChosen(true);set({...p,currency:e.target.value as Currency})}}>{currencies.map(c=><option key={c} value={c}>{currencyNames[c]}</option>)}</select>{!currencyChosen&&currency==='ARS'&&<small className="muted">Sugerido porque o estabelecimento fica na Argentina. Também é possível cobrar em reais.</small>}</label><div className="fields"><Field label={'Implantação ('+currencySymbol(currency)+')'} required type="number" min={0} max={999999999.99} step="0.01" value={amount} on={setAmount}/><Field label={'Mensalidade ('+currencySymbol(currency)+')'} required type="number" min={0} max={999999999.99} step="0.01" value={monthly} on={setMonthly}/></div><Field label="Condições, limites e dependências" type="area" value={p.terms} on={v=>setField('terms',v)}/></>:<p className="muted">A definição de preços e condições é reservada à Administração. Seu escopo será salvo preservando os valores vigentes no servidor.</p>}
    {!canSetPrices&&financial&&item&&<dl className="record-summary"><div><dt>Implantação registrada</dt><dd>{p.setup===undefined?'Não definida':money(p.setup,currency)}</dd></div><div><dt>Mensalidade registrada</dt><dd>{p.monthly===undefined?'Não definida':money(p.monthly,currency)}</dd></div></dl>}
   </>},
   {id:'review',title:'Revisão e encaminhamento',content:<>
@@ -84,19 +86,19 @@ export function ProposalEditor({data,item,leadId='',meetingId='',save,close,open
  ]}/>
  return <Dialog title={revision?'Nova revisão':item?item.title:'Nova proposta'} subtitle={item?'Versão '+item.version+' · '+item.status:lead?.name} onClose={close} wide>
  {notice}
- {editable?<Form onClose={close} onSave={saveDraft} error={error} label={saving?"Salvando…":"Salvar rascunho"}>{controls}</Form>:<div className="dialog-body">
+ {editable?<Form onClose={close} onSave={saveDraft} error={draftError} busy={saving} label={saving?"Salvando…":"Salvar rascunho"}>{controls}</Form>:<div className="dialog-body">
  <div className="actions"><Tag>{item?.status}</Tag><Tag>v{item?.version}</Tag>{item?.sentAt&&<Tag>Envio registrado em {dateLabel(item.sentAt)}</Tag>}</div>
  <p className="muted">{lead?.name} · Validade {dateLabel(p.validity)}</p>
  {meeting&&<div className="callout"><div><b>Diagnóstico vinculado · {dateLabel(meeting.date)}</b><p>{meeting.summary}</p></div></div>}
  {financial&&<div className="lead-summary"><div><span>Implantação</span><b>{p.setup===undefined?'Restrito':money(p.setup,currencyOf(p.currency))}</b></div><div><span>Mensalidade</span><b>{p.monthly===undefined?'Restrito':money(p.monthly,currencyOf(p.currency))}</b></div></div>}
  <h3>Escopo</h3><p className="details-line">{p.scope}</p>{p.services.length>0&&<p>{p.services.join(' · ')}</p>}{financial&&p.terms&&<p className="details-line">{p.terms}</p>}
  {project&&item?.status==='Aceita'&&(lead?.stage==='Ganho'||hasProject)&&<div><button className="button primary" onClick={()=>project(item)}>{hasProject?'Abrir projeto vinculado':'Abrir projeto a partir do aceite'}</button></div>}
- {!readOnly&&latest&&(item?.status!=='Aceita'||!!channel)&&<div><button className="button" onClick={()=>{setError('');setRevision(true)}}>Criar nova versão</button></div>}
+ {!readOnly&&latest&&(item?.status!=='Aceita'||!!channel)&&<div><button className="button" onClick={()=>{setDraftError('');setRevision(true)}}>Criar nova versão</button></div>}
  </div>}
  {item&&!revision&&<div className="dialog-body">
  {financial&&<><div className="actions"><button className="button" onClick={async()=>{try{await navigator.clipboard.writeText(proposalText(item,lead?.name??''));setCopied('Texto copiado.')}catch{setCopied('Selecione e copie o texto na prévia.')}}}>Copiar texto da versão salva</button><span role="status">{copied}</span></div>
  <details className="proposal-preview"><summary><FileText size={16}/> Prévia para compartilhar</summary><pre>{proposalText(item,lead?.name??'')}</pre></details></>}
- {canDecide&&<WorkflowForm className="proposal-decision" onSubmit={e=>{e.preventDefault();record()}}><h3>Registrar andamento</h3><p className="muted">{canAccept?(channel?'Aceite registrado. A contratação só será fechada após formalização.':'O aceite atualiza o CRM para Ganho.'):'Registre a evidência no histórico do lead para a Administração conferir e registrar o aceite.'}</p><div className="fields"><Field label="Nova situação" options={options} required value={decision} on={setDecision}/><Field label="Data do ocorrido" required type="date" value={when} on={setWhen}/></div>{channel&&decision==='Enviada'&&<Field label="Canal de envio" required options={['E-mail','WhatsApp','Reunião','Outro']} value={channel.value} on={channel.onChange}/>}<Field label={decision==='Aceita'?'Evidência do aceite explícito':'Canal, evidência ou contexto'} required type="area" value={evidence} on={setEvidence}/>{error&&<p className="error" role="alert">{error}</p>}{dirty&&<p className="muted">Salve as alterações do rascunho antes de registrar o envio.</p>}<button className="button primary" disabled={dirty||saving}>Registrar {decision==='Aceita'?'aceite':decision==='Enviada'?'envio':'andamento'}</button></WorkflowForm>}
+ {canDecide&&<WorkflowForm className="proposal-decision" onSubmit={e=>{e.preventDefault();record()}}><h3>Registrar andamento</h3><p className="muted">{canAccept?(channel?'Aceite registrado. A contratação só será fechada após formalização.':'O aceite atualiza o CRM para Ganho.'):'Registre a evidência no histórico do lead para a Administração conferir e registrar o aceite.'}</p><div className="fields"><Field label="Nova situação" options={options} required value={decision} on={setDecision}/><Field label="Data do ocorrido" required type="date" max={day()} value={when} on={setWhen}/></div>{channel&&decision==='Enviada'&&<Field label="Canal de envio" required options={['E-mail','WhatsApp','Reunião','Outro']} value={channel.value} on={channel.onChange}/>}<Field label={decision==='Aceita'?'Evidência do aceite explícito':'Canal, evidência ou contexto'} required type="area" value={evidence} on={setEvidence}/>{decisionError&&<p className="form-errors" role="alert">{decisionError}</p>}{dirty&&<p className="muted">Salve as alterações do rascunho antes de registrar o envio.</p>}<button className="button primary" disabled={dirty||saving}>Registrar {decision==='Aceita'?'aceite':decision==='Enviada'?'envio':'andamento'}</button></WorkflowForm>}
  <h3>Histórico de versões</h3><div className="actions">{versions.map(v=>v.id===item.id?<Tag key={v.id}>v{v.version} · {v.status}</Tag>:<button key={v.id} className="button compact" onClick={()=>{if(channel&&dirty&&!window.confirm('Trocar de versão descarta as alterações deste formulário. Continuar?'))return;open(v.id)}}>v{v.version} · {v.status}</button>)}</div>
  {!!item.events?.length&&<ol className="timeline">{[...item.events].reverse().map((e,i)=><li key={i}><b>{e.status} · {dateLabel(e.date)}</b><p>{e.note}</p></li>)}</ol>}
  </div>}

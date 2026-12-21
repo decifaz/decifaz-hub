@@ -1,4 +1,4 @@
-import {useId,useLayoutEffect,useRef,useState,type ComponentProps,type FormEvent} from 'react'
+import {useId,useLayoutEffect,useRef,useState,type ComponentProps,type FocusEvent,type FormEvent} from 'react'
 
 type Control=HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement
 const controls=(form:HTMLFormElement)=>Array.from(form.elements).filter((e):e is Control=>e instanceof HTMLInputElement||e instanceof HTMLSelectElement||e instanceof HTMLTextAreaElement)
@@ -20,7 +20,14 @@ function annotate(field:Control,prefix:string){
 export function revealField(field:HTMLElement){
  let p=field.parentElement;while(p){if(p instanceof HTMLDetailsElement)p.open=true;p=p.parentElement}
  field.dispatchEvent(new CustomEvent('hub:reveal-field',{bubbles:true,detail:{field}}))
- requestAnimationFrame(()=>{if(field.isConnected){field.focus();field.scrollIntoView({block:'center',behavior:'auto'})}})
+ const focus=()=>{
+  if(!field.isConnected||!field.getClientRects().length||field.closest('[hidden],[inert]'))return false
+  field.focus({preventScroll:true});field.scrollIntoView({block:'center',behavior:'auto'})
+  return document.activeElement===field
+ }
+ // A second browser tab can pause animation frames. Focus an already visible
+ // control now, and wait for React only when revealing a hidden section.
+ if(!focus())requestAnimationFrame(focus)
 }
 /** Native constraints; annotation nodes never contain values or enter the payload.
  * Collapsed controls remain mounted. Inapplicable controls must be removed or
@@ -29,7 +36,15 @@ export function WorkflowForm({children,onSubmit,onInputCapture,onChangeCapture,o
  const prefix=useId(),ref=useRef<HTMLFormElement>(null),[errors,setErrors]=useState<Control[]>([])
  useLayoutEffect(()=>{const form=ref.current;if(!form)return;if(!form.dataset.edited)baselines.set(form,fingerprint(form));form.querySelectorAll<HTMLElement>('.field-error').forEach(node=>{const f=owners.get(node);if(!f?.isConnected||f.form!==form||!f.willValidate){if(f){f.setAttribute('aria-describedby',(f.getAttribute('aria-describedby')??'').split(' ').filter(id=>id!==node.id).join(' '));f.removeAttribute('aria-invalid');annotations.delete(f)}node.remove();owners.delete(node)}});setErrors(previous=>{const next=previous.filter(f=>f.isConnected&&f.form===form&&f.willValidate&&!valid(f));return next.length===previous.length?previous:next})})
  function edit(e:FormEvent<HTMLFormElement>){e.currentTarget.dataset.edited='true';const target=e.target;if(!(target instanceof HTMLInputElement||target instanceof HTMLSelectElement||target instanceof HTMLTextAreaElement))return;queueMicrotask(()=>{if(!target.isConnected)return;if(target.getAttribute('aria-invalid')==='true'){annotate(target,prefix);setErrors(previous=>previous.filter(f=>f.isConnected&&f.willValidate&&!valid(f)))}})}
- return <form {...props} ref={ref} className={['workflow-form',props.className].filter(Boolean).join(' ')} noValidate onInputCapture={e=>{edit(e);onInputCapture?.(e)}} onChangeCapture={e=>{edit(e);onChangeCapture?.(e)}} onBlurCapture={e=>{const f=e.target;if(f instanceof HTMLInputElement||f instanceof HTMLSelectElement||f instanceof HTMLTextAreaElement)annotate(f,prefix);onBlurCapture?.(e)}} onReset={e=>{delete e.currentTarget.dataset.edited;setErrors([]);controls(e.currentTarget).forEach(f=>{f.removeAttribute('aria-invalid');const node=annotations.get(f);if(node){f.setAttribute('aria-describedby',(f.getAttribute('aria-describedby')??'').split(' ').filter(id=>id!==node.id).join(' '));node.remove();owners.delete(node)}annotations.delete(f)});onReset?.(e)}} onSubmit={e=>{
+ function blur(e:FocusEvent<HTMLFormElement>){
+  const {target,relatedTarget,currentTarget}=e
+  const submitting=(relatedTarget instanceof HTMLButtonElement||relatedTarget instanceof HTMLInputElement)&&relatedTarget.type==='submit'&&relatedTarget.form===currentTarget
+  // Let submit validate the whole form. Inserting an error while a submit
+  // button is pressed could move the button before the click is completed.
+  if(!submitting&&(target instanceof HTMLInputElement||target instanceof HTMLSelectElement||target instanceof HTMLTextAreaElement))annotate(target,prefix)
+  onBlurCapture?.(e)
+ }
+ return <form {...props} ref={ref} className={['workflow-form',props.className].filter(Boolean).join(' ')} noValidate onInputCapture={e=>{edit(e);onInputCapture?.(e)}} onChangeCapture={e=>{edit(e);onChangeCapture?.(e)}} onBlurCapture={blur} onReset={e=>{delete e.currentTarget.dataset.edited;setErrors([]);controls(e.currentTarget).forEach(f=>{f.removeAttribute('aria-invalid');const node=annotations.get(f);if(node){f.setAttribute('aria-describedby',(f.getAttribute('aria-describedby')??'').split(' ').filter(id=>id!==node.id).join(' '));node.remove();owners.delete(node)}annotations.delete(f)});onReset?.(e)}} onSubmit={e=>{
   const invalid=controls(e.currentTarget).filter(f=>annotate(f,prefix));setErrors(invalid)
   if(invalid.length){e.preventDefault();invalid[0].dispatchEvent(new Event('invalid',{cancelable:true}));revealField(invalid[0]);return}
   onSubmit?.(e)
