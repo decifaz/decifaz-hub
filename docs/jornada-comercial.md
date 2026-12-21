@@ -201,7 +201,9 @@ Em **Triagem comercial**, abra a negociação e escolha **Registrar interação*
 
 A migração `20261211165517_interacao_oportunidade.sql` acrescenta a RPC de interação. Ela usa a revisão da própria negociação, conserva o rascunho em caso de conflito e grava a interação e o acompanhamento na mesma transação. Homologar com `opportunity-desk-real.spec.mjs`. Na publicação, aplicar a migração antes do frontend. Para recuperar, voltar ao frontend anterior e conservar as interações e atividades gravadas.
 
-### Selecionar empresa na jornada
+#Ao editar atividades ou formalizar um contrato, recusas de sessão, permissão e conexão recebem orientações próprias. A formalização confere término e renovação antes do envio do PDF. O erro de campo aparece junto ao controle e abre a seção correspondente. Os dados preenchidos permanecem disponíveis para correção.
+
+## Selecionar empresa na jornada
 
 **Nova oportunidade** e **Registrar negociação externa** usam um único campo pesquisável para escolher a empresa. Abra para ver cadastros ou digite o nome sem precisar reproduzir os acentos. As sugestões mostram município e segmento quando disponíveis. Use as setas e Enter ou clique em uma opção. O Hub grava o identificador da opção selecionada.
 
