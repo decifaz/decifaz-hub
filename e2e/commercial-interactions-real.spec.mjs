@@ -43,7 +43,11 @@ test('Ficha e interação: acompanhamento único, conflito recuperável, outra s
    attempts++
    await route.fulfill({status:400,json:{code:'22023',message:'Responsável indisponível',details:'Detalhes internos fictícios'}})
   })
+  // Reproduce WebKit builds that expose the date limit without reporting it in validity.
+  await date.evaluate(field=>Object.defineProperty(field,'validity',{configurable:true,value:{valid:true}}))
   await date.fill('2099-01-01');await submit.click();await expect(date).toBeFocused();expect(attempts).toBe(0)
+  await expect(date).toHaveAccessibleDescription(/Informe uma data até \d{2}\/\d{2}\/\d{4}/)
+  await date.evaluate(field=>delete field.validity)
   await date.fill(f.today);await submit.click()
   const owner=form.getByLabel('Responsável da próxima ação',{exact:true})
   await expect(owner).toBeFocused();await expect(owner).toHaveAccessibleDescription(/O responsável escolhido está indisponível/)

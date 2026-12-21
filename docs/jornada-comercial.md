@@ -209,6 +209,8 @@ A proposta aberta pela ficha preserva o identificador do rascunho ao reenviar de
 
 Ao registrar uma interação na ficha do estabelecimento, use a data efetiva do contato, até hoje em Fortaleza. Para uma reunião realizada, use a data da reunião. Se houver retomada, informe uma data igual ou posterior à data do contato. Se um responsável ou tipo de ação deixar de estar disponível antes de gravar, o formulário destaca a escolha a revisar e mantém a edição. O registro segue usando a revisão, a transação e a idempotência existentes.
 
+Os formulários conferem os limites de dias do próprio campo antes do envio. A mensagem apresenta a data no formato dia/mês/ano e indica o campo a corrigir. Isso cobre navegadores que aceitam a digitação de uma data fora do limite sem informar a falha à interface. As regras de gravação continuam sendo verificadas no servidor.
+
 ## Selecionar empresa na jornada
 
 **Nova oportunidade** e **Registrar negociação externa** usam um único campo pesquisável para escolher a empresa. Abra para ver cadastros ou digite o nome sem precisar reproduzir os acentos. As sugestões mostram município e segmento quando disponíveis. Use as setas e Enter ou clique em uma opção. O Hub grava o identificador da opção selecionada.
