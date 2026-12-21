@@ -14,7 +14,7 @@ import {saveFailureMessage} from './save-failure'
 import {useSaveIssue} from './use-save-issue'
 import type {WorkspacePerson} from './workspace-people'
 
-type Finance={currency:'BRL'|'ARS'|null;setup:number|null;maintenance:number|null;maintenance_period:string|null}
+type Finance={currency:'BRL'|'ARS'|null;setup:number|null;negotiated_total?:number|null;maintenance:number|null;maintenance_period:string|null}
 type Report={
  service:string;country:string;reported_on:string|null;report_kind:'terms'|'agreement';scope:string;evidence:string;pending:string
  finance:Finance|null;revision:number;recorded_at:string;recorded_by:string;updated_by:string;updated_at:string
@@ -37,7 +37,7 @@ export function ExternalNegotiationForm({client,workspace,people,target,report,c
   service:report?.service??'',country:report?.country??'',date:report?.reported_on??'',kind:report?.report_kind??'terms',
   scope:report?.scope??'',evidence:report?.evidence??'',pending:report?.pending??'',
   finance:report?.finance?.currency??'',setup:editableMoney(report?.finance?.setup),
-  maintenance:editableMoney(report?.finance?.maintenance),period:report?.finance?.maintenance_period??'',
+  total:editableMoney(report?.finance?.negotiated_total),maintenance:editableMoney(report?.finance?.maintenance),period:report?.finance?.maintenance_period??'',
  }))
  const [attempt,setAttempt,clearAttempt]=useSessionDraft(key+':operation',()=>({id:'',payload:''}))
  const [busy,setBusy]=useState(false),[conflict,setConflict]=useState<Report>()
@@ -55,7 +55,7 @@ export function ExternalNegotiationForm({client,workspace,people,target,report,c
    service:draft.service,country:draft.country,reported_on:draft.date,report_kind:draft.kind,
    scope:draft.scope,evidence:draft.evidence,pending:draft.pending,
    ...(!target?{...(draft.newCompany?{company:{name:draft.name,city:draft.city}}:{company_id:draft.company?.id}),owner_id:draft.owner}:{}),
-   ...(canEditFinance?{finance:{currency:draft.finance,setup:draft.setup.trim().replace(',','.'),maintenance:draft.maintenance.trim().replace(',','.'),maintenance_period:draft.maintenance.trim()?draft.period:''}}:{})
+   ...(canEditFinance?{finance:{currency:draft.finance,setup:draft.setup.trim().replace(',','.'),...(draft.total!==undefined?{negotiated_total:draft.total.trim().replace(',','.')}:{}),maintenance:draft.maintenance.trim().replace(',','.'),maintenance_period:draft.maintenance.trim()?draft.period:''}}:{})
   }
   const payload=JSON.stringify([body,draft.revision])
   const id=payload===attempt.payload?attempt.id:crypto.randomUUID()
@@ -106,10 +106,11 @@ export function ExternalNegotiationForm({client,workspace,people,target,report,c
     <Field label="Pendências comerciais e contratuais" type="area" value={draft.pending} on={pending=>update({pending})}/>
    </SecondaryFields>
    {canEditFinance&&<SecondaryFields title="Condições informadas · acesso financeiro">
-    <div data-save-field="currency"><label className="field">Moeda<select aria-label="Moeda" required={Boolean(draft.setup.trim()||draft.maintenance.trim())} value={draft.finance}
+    <div data-save-field="currency"><label className="field">Moeda<select aria-label="Moeda" required={Boolean(draft.setup.trim()||(draft.total??editableMoney(report?.finance?.negotiated_total)).trim()||draft.maintenance.trim())} value={draft.finance}
      onChange={event=>update({finance:event.target.value as typeof draft.finance})}>
      <option value="">Ainda não definida</option><option value="BRL">BRL · real</option><option value="ARS">ARS · peso argentino</option>
     </select></label>{messageAt('currency')}</div>
+    <label className="field">Valor total negociado (quando informado sem discriminação)<input inputMode="decimal" pattern="[0-9]{1,10}([.,][0-9]{1,2})?" value={draft.total??editableMoney(report?.finance?.negotiated_total)} onChange={event=>update({total:event.target.value})}/><span className="field-help">Registre o total relatado sem presumir sua composição. Não gera cobrança nem se soma automaticamente aos demais valores.</span></label>
     <div className="fields">
      <label className="field">Valor de implantação<input inputMode="decimal" pattern="[0-9]{1,10}([.,][0-9]{1,2})?" value={draft.setup} onChange={event=>update({setup:event.target.value})}/></label>
      <label className="field">Valor de manutenção<input inputMode="decimal" pattern="[0-9]{1,10}([.,][0-9]{1,2})?" value={draft.maintenance} onChange={event=>update({maintenance:event.target.value})}/></label>
@@ -165,6 +166,7 @@ export function ExternalNegotiationPanel({client,workspace,people,opportunity,re
    <div><dt>Projeto</dt><dd>{report.project_started?'Início registrado':'Início a confirmar'}</dd></div>
    {financial&&report.receipt_recorded!==null&&<div><dt>Pagamento</dt><dd>{report.receipt_recorded?'Há recebimento registrado':'Sem recebimento registrado'}</dd></div>}
    {finance?.currency&&finance.setup!==null&&<div><dt>Implantação informada</dt><dd>{money(finance.setup,finance.currency)}</dd></div>}
+   {finance?.currency&&finance.negotiated_total!=null&&<div><dt>Valor total negociado informado</dt><dd>{money(finance.negotiated_total,finance.currency)}</dd></div>}
    {finance?.currency&&finance.maintenance!==null&&<div><dt>Manutenção informada</dt><dd>{money(finance.maintenance,finance.currency)} · {finance.maintenance_period?periods[finance.maintenance_period]:'Periodicidade a confirmar'}</dd></div>}
   </dl>
   {editable&&<button type="button" className="button" onClick={()=>setEditing(true)}>Revisar relato externo</button>}

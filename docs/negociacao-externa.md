@@ -18,3 +18,9 @@ No campo **País**, pesquise pelo nome ou pelo código e confirme a opção. O r
 `20261211105130_negociacao_externa.sql` acrescenta a relação privada e os comandos de consulta e gravação. Os comandos verificam espaço e sessão. A consulta comercial omite condições financeiras e recebimentos de quem não possui autorização. A gravação usa recibo de idempotência, revisão do relato e trilha comercial sem detalhes financeiros. O relato principal e a oportunidade nova são gravados juntos.
 
 Valide o caso no Supabase descartável com `node scripts/local-validation.mjs external-negotiation-real.spec.mjs --workers=1`. Revise os checks em `dev`. Se a publicação vier a ser aprovada, aplique a migração antes do frontend e confira os papéis com dados fictícios. Na recuperação, volte ao frontend anterior e mantenha a expansão preservada.
+
+## Valor total sem discriminação
+
+O relato financeiro pode conservar um total negociado sem inferir a parcela de implantação ou o intervalo da manutenção. O total é opcional, na moeda selecionada, protegido pelos mesmos papéis e excluído da linha do tempo pública da oportunidade. Não é somado às parcelas, não gera previsão, cobrança, aceite ou contrato.
+
+Aplique `20261220120000_relato_valor_total.sql` após as migrações do candidato integrado e antes deste frontend. O cliente anterior preserva o total quando omite o campo; sua mudança de moeda é recusada se houver total registrado. Na recuperação, volte ao frontend anterior mantendo a expansão e os relatos. Teste com dados fictícios o acesso restrito, concorrência, reenvio e preservação pelo cliente anterior.

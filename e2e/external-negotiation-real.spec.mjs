@@ -10,7 +10,7 @@ const report={
  scope:'Demonstração e configuração inicial.',evidence:'Conversa fictícia relatada pelo responsável.',
  pending:'Solicitar confirmação documental.',
 }
-const amounts={currency:'ARS',setup:'320000',maintenance:'50000'}
+const amounts={currency:'ARS',setup:'320000',maintenance:'50000',negotiated_total:'725123'}
 
 test('Relato externo é auditável, idempotente e separado da formalização e do financeiro',async()=>{
  const f=await operationalFixture()
@@ -29,11 +29,13 @@ test('Relato externo é auditável, idempotente e separado da formalização e d
   expect(receipt).toMatchObject({
    report_kind:'agreement',reported_on:f.today,recorded_by:f.owner.id,proposal_accepted:false,formalized:false,
    project_started:false,receipt_recorded:false,can_edit_finance:true,
-   finance:{currency:'ARS',setup:320000,maintenance:50000,maintenance_period:null},
+   finance:{currency:'ARS',setup:320000,maintenance:50000,maintenance_period:null,negotiated_total:725123},
   })
   const limited=await checked(f.restricted.client.rpc('hub_external_negotiation',ref))
   expect(limited).toMatchObject({finance:null,receipt_recorded:null,can_edit_finance:false})
   expect(JSON.stringify(limited)).not.toContain('320000')
+  expect(JSON.stringify(limited)).not.toContain('725123')
+  expect(JSON.stringify(limited)).not.toContain('negotiated_total')
   const scoped=await f.restricted.client.rpc('hub_external_negotiation',{...ref,w:f.other})
   expect(scoped.data).toBeNull()
   expect((await f.owner.client.rpc('hub_external_negotiation',{...ref,w:f.other})).error?.code).toBe('42501')
@@ -54,8 +56,15 @@ test('Relato externo é auditável, idempotente e separado da formalização e d
   const final=await checked(f.owner.client.rpc('hub_external_negotiation',ref))
   expect(final.revision).toBe(2)
   expect(final.finance).toEqual(receipt.finance)
+  const legacyBody={...report,finance:{currency:'ARS',setup:'320000',maintenance:'50000'}}
+  const legacyEdit=await checked(f.owner.client.rpc('hub_save_external_negotiation',{...ref,expected_revision:2,operation_id:randomUUID(),body:legacyBody}))
+  expect(legacyEdit.status).toBe('saved')
+  expect((await checked(f.owner.client.rpc('hub_external_negotiation',ref))).finance.negotiated_total).toBe(725123)
+  const wrongCurrency=await f.owner.client.rpc('hub_save_external_negotiation',{...ref,expected_revision:3,operation_id:randomUUID(),body:{...legacyBody,finance:{...legacyBody.finance,currency:'BRL'}}})
+  expect(wrongCurrency.error?.code).toBe('22023')
   const historyAfter=await checked(f.owner.client.rpc('hub_opportunity_history',ref))
-  expect(historyAfter.filter(event=>event.kind==='external_report')).toHaveLength(2)
+  expect(historyAfter.filter(event=>event.kind==='external_report')).toHaveLength(3)
+  expect(JSON.stringify(historyAfter)).not.toContain('725123')
   const existingLedger=await checked(f.admin.from('hub_receivables').select('proposal_id').eq('workspace_id',f.workspace))
   expect(existingLedger.map(row=>row.proposal_id)).toEqual([f.proposal])
  }finally{await f.cleanup()}
@@ -82,6 +91,7 @@ test('Jornada registra relato anterior com novo cadastro e reabre suas pendênci
   await page.getByRole('button',{name:'Condições informadas · acesso financeiro',exact:true}).click()
   await page.getByLabel('Moeda',{exact:true}).selectOption('ARS')
   await page.getByLabel('Valor de manutenção',{exact:true}).fill('50000')
+  await page.getByRole('textbox',{name:/Valor total negociado/}).fill('725123')
   let failedAttempt
   await page.route('**/rest/v1/rpc/hub_save_external_negotiation',route=>{
    failedAttempt=route.request().postDataJSON().operation_id
@@ -96,6 +106,8 @@ test('Jornada registra relato anterior com novo cadastro e reabre suas pendênci
   const panel=page.getByRole('region',{name:'Relato de negociação externa',exact:true})
   await expect(panel).toContainText('Concordância comercial informada')
   await expect(panel).toContainText('Periodicidade a confirmar')
+  await expect(panel).toContainText('Valor total negociado informado')
+  await expect(panel).toContainText('725.123,00')
   await expect(panel).toContainText('Formalização pendente')
   await panel.getByRole('button',{name:'Revisar relato externo'}).click()
   const pending=page.getByLabel('Pendências comerciais e contratuais',{exact:true})
