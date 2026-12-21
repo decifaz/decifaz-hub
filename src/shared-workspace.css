@@ -228,6 +228,7 @@
 }
 .search-select{min-width:0;position:relative}
 .search-select-popup{position:absolute;z-index:3;inset-inline:0;top:100%;background:var(--paper)}
+.search-select-popup[data-in-flow=true]{position:static;margin-block-end:8px}
 .search-select-popup[hidden]{display:none}
 .search-select-control{display:flex;align-items:center;gap:4px}
 .search-select-control input{flex:1;min-width:0}

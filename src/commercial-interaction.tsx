@@ -12,10 +12,10 @@ import {channelLinks} from './prospecting'
 import {Field} from './ui'
 export const interactionResults=[['recorded','Somente registrar'],['waiting','Aguardando resposta'],['resume','Retomar futuramente'],['advanced','Abordagem realizada / avançar'],['lost','Sem aderência / perdido'],['won','Ganho confirmado']] as const
 const initial=(lead:PilotLead)=>({summary:'',kind:'other',occurred_on:day(),outcome:'recorded',reason:'',resume_on:'',meeting_id:'',plan:false,next:lead.profile.next??'',owner_id:lead.profile.owner_id??'',due:lead.profile.due??'',next_action_id:lead.profile.next_action_id??'',next_details:lead.profile.next_details??'',confirm:false,revision:lead.revision??0})
-export function CommercialInteraction({client,workspace,lead,allowed,admin,people,classifications,meetings,saved}:{client:SupabaseClient;workspace:string;lead:PilotLead;allowed:boolean;admin:boolean;people:WorkspacePerson[];classifications:Classification[];meetings:Meeting[];saved:()=>void}){
+export function CommercialInteraction({client,workspace,lead,allowed,admin,people,classifications,meetings,saved}:{client:SupabaseClient;workspace:string;lead:PilotLead;allowed:boolean;admin:boolean;people:WorkspacePerson[];classifications:Classification[];meetings:Meeting[];saved:(current:PilotLead)=>void}){
  const [entry,setEntry]=useSessionDraft('commercial-interaction:'+lead.id,()=>initial(lead)),[previous,setPrevious]=useState<typeof entry>(),[busy,setBusy]=useState(false),[message,setMessage]=useState('')
  const operation=useRef({id:crypto.randomUUID(),payload:''});const patch=(values:Partial<typeof entry>)=>setEntry(p=>({...p,...values}))
- useEffect(()=>{if(!entry.summary&&!entry.plan&&entry.revision!==(lead.revision??0))setEntry(initial(lead))},[lead.revision,entry.summary,entry.plan])
+ useEffect(()=>{if(!entry.summary&&!entry.plan&&entry.revision<(lead.revision??0))setEntry(initial(lead))},[lead.revision,entry.summary,entry.plan])
  const meeting=meetings.find(m=>m.id===entry.meeting_id)
  const links=channelLinks({whatsapp:lead.profile.whatsapp??'',website:lead.profile.website??'',instagram:lead.profile.instagram??''})
  async function save(){
@@ -25,8 +25,8 @@ export function CommercialInteraction({client,workspace,lead,allowed,admin,peopl
   try{
    const r=await client.rpc('hub_record_commercial_interaction',{w:workspace,l:lead.id,expected_revision:entry.revision,operation_id:operation.current.id,body})
    if(r.error?.code==='55P03'||r.error?.code==='40P01'){setMessage('Outra sessão está alterando a atividade. Nenhuma parte foi gravada; sua edição foi mantida. Aguarde e tente novamente.');return}if(r.error||!r.data){setMessage('Não foi possível registrar. Confira os campos, reunião realizada, aceite e seu acesso; a edição foi mantida.');return}
-   if(r.data.status==='conflict'){setPrevious(entry);setEntry({...entry,revision:r.data.current.revision,next:r.data.current.profile.next??'',owner_id:r.data.current.profile.owner_id??'',due:r.data.current.profile.due??'',next_action_id:r.data.current.profile.next_action_id??''});setMessage('A ficha ou reunião mudou. Dados atuais carregados; revise o plano antes de salvar.');operation.current={id:crypto.randomUUID(),payload:''};saved();return}
-   setEntry(initial(r.data.current));setPrevious(undefined);operation.current={id:crypto.randomUUID(),payload:''};setMessage('Interação e acompanhamento registrados.');saved()
+   if(r.data.status==='conflict'){setPrevious(entry);setEntry({...entry,revision:r.data.current.revision,next:r.data.current.profile.next??'',owner_id:r.data.current.profile.owner_id??'',due:r.data.current.profile.due??'',next_action_id:r.data.current.profile.next_action_id??''});setMessage('A ficha ou reunião mudou. Dados atuais carregados; revise o plano antes de salvar.');operation.current={id:crypto.randomUUID(),payload:''};saved(r.data.current);return}
+   setEntry(initial(r.data.current));setPrevious(undefined);operation.current={id:crypto.randomUUID(),payload:''};setMessage('Interação e acompanhamento registrados.');saved(r.data.current)
   }catch{setMessage('Conexão indisponível. Sua edição foi preservada; repetir a mesma operação não duplica o registro.')}finally{setBusy(false)}
  }
  return <section className="card panel contact-planner"><h2>Registrar interação</h2><div className="actions">{links.map(link=><a className="button" key={link.label} href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a>)}</div><p className="view-hint">Abrir um canal não confirma contato. Registre o que aconteceu; nada será enviado automaticamente.</p>

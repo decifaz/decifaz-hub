@@ -34,3 +34,52 @@ test('Catálogo: admin, arquivo, API restrita, escopo versionado e isolamento',a
   await expect(page.getByText('Atendimento · Arquivada')).toBeVisible()
  }finally{await f.cleanup()}
 })
+
+test('Portfólio: Administração revisa sugestões no catálogo existente',async({browser})=>{
+ test.skip(process.env.HUB_REAL_E2E!=='1','Requer Supabase local')
+ test.setTimeout(90000)
+ const f=await operationalFixture()
+ const contexts=[]
+ const open=async(member,width)=>{
+  const context=await browser.newContext({viewport:{width,height:900}})
+  contexts.push(context)
+  const page=await context.newPage()
+  page.setDefaultTimeout(12000)
+  await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),member.session)
+  await page.goto('/')
+  await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible()
+  const menu=page.getByRole('button',{name:'Abrir navegação',exact:true})
+  if(await menu.isVisible())await menu.click()
+  await page.getByRole('navigation').getByRole('button',{name:'Catálogo de soluções',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'Catálogo de soluções',exact:true})).toBeVisible()
+  return page
+ }
+ try{
+  const admin=await open(f.owner,390)
+  await admin.getByRole('button',{name:'Sugestões para ampliar o catálogo',exact:true}).click()
+  const suggestions=admin.getByRole('combobox',{name:'Sugestão de solução',exact:true})
+  await expect(suggestions.getByRole('option',{name:'Site institucional',exact:true})).toHaveCount(0)
+  await suggestions.selectOption('Chatbot com IA')
+  await admin.getByRole('button',{name:'Revisar sugestão',exact:true}).click()
+  const form=admin.getByRole('dialog',{name:'Cadastrar solução',exact:true})
+  await expect(form.getByLabel('Categoria',{exact:true})).toHaveValue('Atendimento e automação')
+  await expect(form.getByLabel('Solução ativa para novas seleções')).not.toBeChecked()
+  const find=()=>f.owner.client.from('hub_solutions').select('name,active,scope_items').eq('workspace_id',f.workspace).eq('name','Chatbot com IA')
+  expect(await checked(find())).toEqual([])
+  await form.getByLabel('Itens de escopo (um por linha)',{exact:true}).fill('Definir respostas e encaminhamento humano.')
+  await form.getByRole('button',{name:'Salvar solução',exact:true}).click()
+  await expect(form).toHaveCount(0)
+  await expect(suggestions.getByRole('option',{name:'Chatbot com IA',exact:true})).toHaveCount(0)
+  const saved=await checked(find())
+  expect(saved).toEqual([{name:'Chatbot com IA',active:false,scope_items:['Definir respostas e encaminhamento humano.']}])
+  await admin.getByLabel('Mostrar arquivadas').check()
+  await admin.getByLabel('Buscar solução').fill('respostas e encaminhamento')
+  await expect(admin.getByRole('heading',{name:'Chatbot com IA',exact:true})).toBeVisible()
+  const commercial=await open(f.restricted,1280)
+  await expect(commercial.getByRole('button',{name:'Sugestões para ampliar o catálogo'})).toHaveCount(0)
+  await expect(commercial.getByRole('button',{name:'Cadastrar solução',exact:true})).toHaveCount(0)
+ }finally{
+  for(const context of contexts)await context.close()
+  await f.cleanup()
+ }
+})

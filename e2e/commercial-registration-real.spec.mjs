@@ -128,3 +128,71 @@ test('Cadastro: seletor por teclado e validação parcial sem perder o rascunho'
   expect(row.profile).toMatchObject({segment_id:'food',verification_code:'partial',verification_criteria:'identity'})
  }finally{await f.cleanup()}
 })
+
+test('Cadastro rápido: revisão de duplicidade entre sessões e reenvio sem nova ficha',async()=>{
+ const f=await operationalFixture()
+ try{
+  const body={name:'Empório fictício recém-identificado'}
+  const a={w:f.workspace,operation_id:randomUUID(),body}
+  const b={...a,operation_id:randomUUID()}
+  const results=await Promise.all([
+   checked(f.owner.client.rpc('hub_create_commercial_lead',a)),
+   checked(f.restricted.client.rpc('hub_create_commercial_lead',b))
+  ])
+  const saved=results.find(result=>result.status==='saved')
+  expect(saved).toBeTruthy()
+  const review=results.find(result=>result.status==='review')
+  expect(review.matches).toEqual([{id:saved.current.id,name:body.name,city:''}])
+  const [peer,args]=results[1].status==='review'?[f.restricted.client,b]:[f.owner.client,a]
+  const approved={...args,acknowledged:[saved.current.id]}
+  const separate=await checked(peer.rpc('hub_create_commercial_lead',approved))
+  expect(separate.current.id).not.toBe(saved.current.id)
+  expect(await checked(peer.rpc('hub_create_commercial_lead',approved))).toEqual(separate)
+  expect(await checked(peer.from('hub_leads').select('id').eq('workspace_id',f.workspace).eq('name',body.name))).toHaveLength(2)
+  expect((await f.owner.client.rpc('hub_create_commercial_lead',{...a,w:f.other})).error?.code).toBe('42501')
+  expect((await checked(f.restricted.client.rpc('hub_create_commercial_lead',{...a,w:f.other}))).status).toBe('saved')
+  const next={...b,operation_id:randomUUID(),body:{...body,name:'EMPORIO FICTICIO RECEM-IDENTIFICADO',city:'Fortaleza'}}
+  const known=await checked(peer.rpc('hub_create_commercial_lead',next))
+  expect(known.status).toBe('review')
+  expect(known.matches.map(match=>match.id).sort()).toEqual([saved.current.id,separate.current.id].sort())
+ }finally{await f.cleanup()}
+})
+
+test('Cadastro rápido: retoma a empresa existente ou salva e prepara o próximo cadastro',async({page})=>{
+ test.setTimeout(60000)
+ const f=await operationalFixture()
+ try{
+  await page.setViewportSize({width:390,height:844})
+  await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),f.owner.session)
+  await page.goto('/')
+  await page.getByRole('button',{name:'Abrir navegação',exact:true}).click()
+  await page.getByRole('navigation').getByRole('button',{name:'Captação e CRM',exact:true}).click()
+  await page.getByRole('button',{name:/Novo lead/}).click()
+  const form=page.locator('.lead-details'),name=form.getByRole('textbox',{name:'Nome da empresa',exact:true})
+  await name.fill('Studio Aurora · fictício')
+  await form.getByRole('button',{name:'Salvar e cadastrar outro'}).click()
+  const duplicates=form.getByRole('region',{name:'Possível cadastro duplicado'})
+  await expect(duplicates.getByRole('heading')).toBeFocused()
+  await expect(name).toHaveValue('Studio Aurora · fictício')
+  fs.mkdirSync('.validation/commercial-registration',{recursive:true})
+  await page.screenshot({path:'.validation/commercial-registration/cadastro-duplicidade-390.png'})
+  await duplicates.getByRole('button',{name:'Studio Aurora · fictício · Fortaleza',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'Jornada comercial de Studio Aurora · fictício'})).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(f.prospect+'$'))
+  expect(await checked(f.owner.client.from('hub_leads').select('id').eq('workspace_id',f.workspace).eq('name','Studio Aurora · fictício'))).toEqual([{id:f.prospect}])
+
+  await page.getByRole('button',{name:'← Voltar à lista',exact:true}).click()
+  await page.getByRole('button',{name:/Novo lead/}).click()
+  await expect(name).toHaveValue('Studio Aurora · fictício')
+  await name.fill('Empresa nova fictícia 01')
+  await form.getByRole('button',{name:'Salvar e cadastrar outro'}).click()
+  await expect(form.getByRole('status')).toContainText('Cadastro salvo. Digite o nome do próximo.')
+  await expect(name).toBeFocused()
+  await expect(name).toHaveValue('')
+  await name.fill('Empresa nova fictícia 02')
+  await form.getByRole('button',{name:'Salvar lead',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'Jornada comercial de Empresa nova fictícia 02'})).toBeVisible()
+  const persisted=await checked(f.second.client.from('hub_leads').select('name,stage').eq('workspace_id',f.workspace).like('name','Empresa nova fictícia %').order('name'))
+  expect(persisted).toEqual([{name:'Empresa nova fictícia 01',stage:'Identificado'},{name:'Empresa nova fictícia 02',stage:'Identificado'}])
+ }finally{await f.cleanup()}
+})

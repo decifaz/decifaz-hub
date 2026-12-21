@@ -95,3 +95,22 @@ test('Jornada registra relato anterior com novo cadastro e reabre suas pendênci
   await expect(page.getByText('Relato de negociação externa atualizado',{exact:true})).toBeVisible()
  }finally{await f.cleanup()}
 })
+
+test('Relato externo reutiliza a empresa escolhida no campo único de busca',async({page})=>{
+ const f=await operationalFixture()
+ try{
+  sql(`insert into hub_private.journey_settings values('${f.workspace}',true)`)
+  await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),f.owner.session)
+  await page.goto('/')
+  await page.getByRole('navigation').getByRole('button',{name:'Triagem comercial',exact:true}).click()
+  await page.getByRole('button',{name:'Registrar negociação externa',exact:true}).click()
+  await page.getByRole('combobox',{name:'Empresa existente',exact:true}).fill('studio aurora')
+  await page.getByRole('listbox',{name:'Opções disponíveis'}).getByRole('option',{name:/Studio Aurora/}).click()
+  await page.getByLabel('Serviço negociado',{exact:true}).fill('Teste de relato no cadastro existente')
+  await page.getByLabel('País',{exact:true}).selectOption('BR')
+  await page.getByRole('button',{name:'Salvar relato externo',exact:true}).click()
+  await expect(page.getByRole('region',{name:'Relato de negociação externa',exact:true})).toContainText('Teste de relato no cadastro existente')
+  const item=await checked(f.owner.client.from('hub_opportunities').select('lead_id').eq('workspace_id',f.workspace).eq('title','Teste de relato no cadastro existente').single())
+  expect(item.lead_id).toBe(f.prospect)
+ }finally{await f.cleanup()}
+})

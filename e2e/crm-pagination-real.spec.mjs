@@ -30,8 +30,17 @@ test('CRM: busca/contagem/exportação completa acima de 1000, ordem estável, f
   await sorting
   try{await expect(page.getByRole('button',{name:'Próxima página',exact:true})).toBeDisabled()}finally{applySort()}
   await expect(page.getByRole('button',{name:'Volume fictício 0000',exact:true})).toBeVisible()
-  await page.getByRole('button',{name:'Próxima página',exact:true}).click()
-  await expect(page.getByRole('navigation',{name:'Páginas do CRM'})).toContainText('26–50 de 1005')
+  // A refresh of the same slice must not drop a pagination click.
+  let releaseCurrent;const heldCurrent=new Promise(resolve=>{releaseCurrent=resolve})
+  await page.route('**/rest/v1/rpc/hub_crm_page',async route=>{await heldCurrent;await route.continue()},{times:1})
+  const refreshingCurrent=page.waitForRequest(r=>r.url().includes('/rpc/hub_crm_page')&&r.postDataJSON().page_offset===0)
+  await page.evaluate(w=>{const channel=new BroadcastChannel('decifaz-work-'+w);channel.postMessage('changed');channel.close()},f.workspace)
+  await refreshingCurrent
+  try{
+   const nextPage=page.getByRole('button',{name:'Próxima página',exact:true})
+   await expect(nextPage).toBeEnabled();await nextPage.click()
+   await expect(page.getByRole('navigation',{name:'Páginas do CRM'})).toContainText('26–50 de 1005')
+  }finally{releaseCurrent()}
   await page.getByRole('button',{name:'Volume fictício 0025',exact:true}).click()
   await page.getByRole('button',{name:'← Voltar à lista',exact:true}).click()
   await expect(page.getByRole('navigation',{name:'Páginas do CRM'})).toContainText('26–50 de 1005')

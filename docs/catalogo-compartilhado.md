@@ -13,3 +13,22 @@ Usuários do app não têm escrita direta no catálogo. A RPC exige Administraç
 Validação: `npm run check`; `node scripts/local-validation.mjs catalog-real.spec.mjs`. Contas fictícias cobrem arquivo, isolamento, API financeira restrita e snapshots de duas versões. SHA e checks finais: PR da branch `feat/catalogo-compartilhado`.
 
 Publicação futura: integrar #19, atualizar base, dry-run/aplicar `20261116030000`, conferir grants/RPC/triggers, depois frontend. Edge sem mudança de runtime. Recuperação: frontend do #19 mantendo catálogo, snapshots, migração e restrições. Sem apagar dados ou liberar JSON. PRs seguintes dependem deste; publicação requer autorização separada.
+
+## Ampliação do portfólio
+
+Em **Catálogo de soluções**, Administração pode abrir **Sugestões para ampliar o catálogo**, selecionar uma solução e revisar o formulário de cadastro pré-preenchido. As opções abrangem atendimento e IA, presença digital, sistemas e dados, consultoria, segurança, infraestrutura e manutenção, além de exemplos por segmento. A RPC existente grava apenas após salvar. A sugestão começa com **Solução ativa** desmarcada. Marque para habilitar novas seleções quando o escopo estiver correto. Descrições e itens são pontos de partida para revisão interna.
+
+As sugestões com nome ou equivalente já presente no espaço ficam fora da lista, inclusive quando o cadastro está arquivado. Use **Mostrar arquivadas** para revisar versões já cadastradas. A busca procura nome, categoria, descrição e itens de escopo, com ou sem acentos. Alternativas locais com outros nomes continuam sujeitas à revisão da Administração. Nenhuma solução é inserida automaticamente em espaços existentes ou novos.
+
+## Como interpretar o avanço comercial
+
+| Evidência no Hub | O que permite afirmar |
+| --- | --- |
+| Solução selecionada na negociação ou na triagem | Foi identificada como possibilidade. |
+| Diagnóstico concluído | Os critérios do diagnóstico foram registrados. A confirmação de aderência por solução ainda não tem evento próprio. |
+| Solução na versão enviada da proposta | Foi proposta com o escopo daquela versão. Um rascunho indica preparação. |
+| Solução da versão aprovada vinculada a contrato formalizado | Foi registrada na contratação. Aceite da proposta e formalização são confirmações distintas. |
+
+A ampliação do portfólio é de frontend. A publicação segue o fluxo de PR para dev e promoção posterior. Em caso de recuperação, volte ao frontend anterior. Os cadastros gravados usam o formato normal do catálogo e permanecem disponíveis.
+
+Uma próxima avaliação deve medir necessidades e aderência por solução na negociação, com segmento de referência verificável. Use apenas eventos explícitos ao publicar indicadores por segmento. A falta de confirmação deve permanecer visível como informação indisponível.

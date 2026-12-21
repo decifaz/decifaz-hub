@@ -27,3 +27,5 @@ Para a regressão de interface do financeiro, execute `npm run test:e2e -- share
 ## Moeda
 
 Receitas seguem a moeda da proposta de origem, em reais ou pesos argentinos, e os totais aparecem separados por moeda. Despesas são em reais. Veja [Moeda por proposta](moeda-por-proposta.md).
+
+Em projetos com condições especiais, consulte [Regimes de projeto e parcerias](regimes-projetos.md) para registrar escopo, participantes e aprovação. A classificação da titularidade dos recebimentos e a apuração por parceria dependem de regras próprias.

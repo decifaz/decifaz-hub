@@ -35,7 +35,7 @@ export function SharedProjects({projects,leads,open}:{projects:SharedProject[];l
  </Page>
 }
 
-export function SharedProjectEditor({item,close,save,accept,support,meetings,history,initialSection='resumo',readOnly=false}:{item:SharedProject;close:()=>void;save:(values:ProjectUpdate)=>Promise<boolean>;accept:(values:DeliveryAcceptance)=>Promise<boolean>;support?:ReactNode;meetings?:ReactNode;history?:ReactNode;initialSection?:string;readOnly?:boolean}){
+export function SharedProjectEditor({item,close,save,accept,support,meetings,history,regimes,initialSection='resumo',readOnly=false}:{item:SharedProject;close:()=>void;save:(values:ProjectUpdate)=>Promise<boolean>;accept:(values:DeliveryAcceptance)=>Promise<boolean>;support?:ReactNode;meetings?:ReactNode;history?:ReactNode;regimes?:ReactNode;initialSection?:string;readOnly?:boolean}){
  const [draft,setDraft]=useState<ProjectUpdate>({owner:item.owner,due_on:item.due_on,status:item.status,deliverables:item.deliverables})
  const [saving,setSaving]=useState(false)
  const [error,setError]=useState('')
@@ -101,6 +101,7 @@ export function SharedProjectEditor({item,close,save,accept,support,meetings,his
   {error&&<p role="alert">{error}</p>}</section></fieldset>},
   {id:'reunioes',label:'Reuniões',content:meetings},
   {id:'suporte',label:'Atividades e suporte',content:support},
+  ...(regimes?[{id:'regimes',label:'Regime financeiro',content:regimes}]:[]),
   {id:'historico',label:'Histórico',content:history},
   ]}/>
  </Dialog>

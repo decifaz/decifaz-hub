@@ -66,6 +66,7 @@ test('financeiro compartilhado exporta o mês e exclui estornos do total recebid
  await page.getByRole('button',{name:'Financeiro',exact:true}).click()
  await page.getByRole('button',{name:'Todos os meses'}).click()
  await expect(page.locator('article').filter({has:page.getByRole('heading',{name:'Recebido',exact:true})})).toContainText(/0,00/)
+ await expect(page.getByText('Recebimentos registrados. A titularidade de cada valor deve ser conferida.',{exact:true})).toBeVisible()
  await expect(page.getByText(/Estornado em/)).toBeVisible()
  const downloading=page.waitForEvent('download')
  await page.getByRole('button',{name:'Exportar relatório CSV'}).click()

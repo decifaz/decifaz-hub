@@ -29,7 +29,21 @@ test('Moeda: proposta na Argentina sugere pesos e o Financeiro separa reais e pe
   await checked(f.owner.client.rpc('hub_open_project',{w:f.workspace,p:saved.id}))
   await checked(f.owner.client.rpc('hub_forecast',{w:f.workspace,p:saved.id,k:'Implantação',d:f.today}))
   await checked(f.owner.client.rpc('hub_receive',{w:f.workspace,p:saved.id,k:'Implantação',m:'0001-01-01',i:uuid(),d:f.today,a:150000}))
-  await page.reload();await page.getByRole('button',{name:'Financeiro',exact:true}).click()
+  const recordRequest=request=>new URL(request.url()).searchParams.get('id')==='eq.'+ar&&new URL(request.url()).pathname.endsWith('/hub_leads')
+  let releaseRecord
+  const held=new Promise(resolve=>{releaseRecord=resolve})
+  await page.route('**/rest/v1/hub_leads?*',async route=>{
+   if(recordRequest(route.request()))await held
+   await route.continue()
+  })
+  const restoring=page.waitForRequest(recordRequest)
+  await page.reload()
+  await restoring
+  const finance=page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Financeiro',exact:true})
+  const restored=page.waitForResponse(response=>recordRequest(response.request()))
+  try{await finance.click()}finally{releaseRecord()}
+  await (await restored).finished()
+  await expect(finance).toHaveAttribute('aria-current','page')
   const card=name=>page.locator('article').filter({has:page.getByRole('heading',{name,exact:true})})
   await expect(card('Receita prevista')).toContainText(/R\$\s2\.400,00 · ARS\s200\.000,00/)
   await expect(card('Recebido')).toContainText(/R\$\s800,00 · ARS\s150\.000,00/)

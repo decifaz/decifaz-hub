@@ -1,4 +1,6 @@
 import {WorkflowForm} from './workflow-form'
+import {ReceiptOwnershipPanel} from './receipt-ownership'
+import type {WorkspacePerson} from './workspace-people'
 import {allRows} from './load-all'
 import {useViewState} from './view-state'
 import {useState} from 'react'
@@ -27,8 +29,8 @@ export function loadFinance(client:SupabaseClient,workspace:string){
  ])
 }
 
-export function SharedFinance({client,workspace,projects,proposals=[],forecasts,receipts,expenses,audit,busy,write,month,setMonth}:{
- client:SupabaseClient;workspace:string;projects:SharedProject[];proposals?:Proposal[];forecasts:Forecast[];receipts:Receipt[];expenses:Expense[];audit:Audit[];month:string;setMonth:(month:string)=>void;busy:boolean;write:Write
+export function SharedFinance({client,workspace,projects,proposals=[],forecasts,receipts,expenses,audit,busy,write,month,setMonth,people,revision}:{
+ client:SupabaseClient;workspace:string;projects:SharedProject[];proposals?:Proposal[];forecasts:Forecast[];receipts:Receipt[];expenses:Expense[];audit:Audit[];month:string;setMonth:(month:string)=>void;busy:boolean;write:Write;people:WorkspacePerson[];revision:number
 }){
  const [project,setProject]=useState('')
  const [kind,setKind]=useState(kinds[0])
@@ -65,11 +67,11 @@ export function SharedFinance({client,workspace,projects,proposals=[],forecasts,
   link.click()
   setTimeout(()=>URL.revokeObjectURL(url),1000)
  }
- return <Page title="Financeiro" description="Acompanhe previsões e registre os valores que a Decifaz já recebeu." actions={<button className="button" onClick={exportReport}>Exportar relatório CSV</button>}>
+ return <Page title="Financeiro" description="Acompanhe previsões, recebimentos vinculados e despesas." actions={<button className="button" onClick={exportReport}>Exportar relatório CSV</button>}>
   <div className="toolbar"><Field label="Mês de referência" type="month" value={month} on={setMonth}/><button className="button" onClick={()=>setMonth('')}>Todos os meses</button><label><input type="checkbox" checked={overdueOnly} onChange={e=>setOverdueOnly(e.target.checked)}/> Só previsões atrasadas</label></div>
   <div className="kpis">
    {([['Receita prevista',summary.forecast],['Recebido',summary.received],['Saldo a receber',summary.balance],['Saldo atrasado',summary.overdue],['Despesas previstas',{BRL:summary.expenses}],['Despesas pagas',{BRL:summary.paidExpenses}]] as const).map(([name,value])=>
-    <article className="metric card" key={name}><h2>{name}</h2><strong>{moneyTotals(value,100)}</strong></article>)}
+    <article className="metric card" key={name}><h2>{name}</h2><strong>{moneyTotals(value,100)}</strong>{name==='Recebido'&&<small>Recebimentos registrados. A titularidade de cada valor deve ser conferida.</small>}</article>)}
   </div>
   <div className="dashboard-grid">
    <section className="card panel"><h2>Nova previsão</h2>
@@ -125,6 +127,7 @@ export function SharedFinance({client,workspace,projects,proposals=[],forecasts,
      <button className="button" type="button" onClick={()=>setReverseId('')}>Cancelar</button>
     </WorkflowForm>:<button className="button" disabled={busy} onClick={()=>{setReason('');setReverseId(item.id)}}>Estornar</button>}</td></tr>)}</tbody>
   </table></div>:<Empty title="Nenhum recebimento registrado"/>}</section>
+  <ReceiptOwnershipPanel client={client} workspace={workspace} receipts={shownReceipts} currency={currency} label={label} people={people} refreshVersion={revision}/>
   <ExpensePanel client={client} workspace={workspace} expenses={expenses} month={month} busy={busy} write={write}/>
   <section className="card panel"><h2>Últimas alterações financeiras</h2>
    {audit.length?<ul>{audit.map(item=><li key={item.id}><details>

@@ -1,3 +1,5 @@
+import {CompanySearch} from './company-search'
+import type {SearchOption} from './search-select'
 import {useEffect,useId,useState} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {addressCountries,countryName} from './address-lookup'
@@ -28,41 +30,28 @@ const editableMoney=(value:number|null|undefined)=>value==null?'':String(value).
 export function ExternalNegotiationForm({client,workspace,people,target,report,canEditFinance,onCancel,onSave}:FormProps){
  const key='external-negotiation:'+(target??'new')
  const [draft,setDraft,clear]=useSessionDraft(key,()=>({
-  revision:report?.revision??null,company:'',newCompany:false,name:'',city:'',owner:'',query:'',
+  revision:report?.revision??null,company:null as SearchOption|null,newCompany:false,name:'',city:'',owner:'',
   service:report?.service??'',country:report?.country??'',date:report?.reported_on??'',kind:report?.report_kind??'terms',
   scope:report?.scope??'',evidence:report?.evidence??'',pending:report?.pending??'',
   finance:report?.finance?.currency??'',setup:editableMoney(report?.finance?.setup),
   maintenance:editableMoney(report?.finance?.maintenance),period:report?.finance?.maintenance_period??'',
  }))
  const [attempt,setAttempt,clearAttempt]=useSessionDraft(key+':operation',()=>({id:'',payload:''}))
- const [result,setResult]=useState<{query:string;companies:{id:string;name:string;city:string}[];error:boolean}>()
- const [busy,setBusy]=useState(false),[error,setError]=useState(''),[retry,setRetry]=useState(0),[conflict,setConflict]=useState<Report|null>()
+ const [busy,setBusy]=useState(false),[error,setError]=useState(''),[conflict,setConflict]=useState<Report|null>()
  const group=useId(),description=useId()
  const update=(patch:Partial<typeof draft>)=>setDraft(previous=>({...previous,...patch}))
- useEffect(()=>{
-  if(target||draft.newCompany)return
-  let live=true
-  const query=draft.query
-  const timer=setTimeout(()=>{
-   void client.rpc('hub_crm_page',{w:workspace,q:query}).then(({data,error})=>{
-    if(live)setResult({query,companies:error?[]:data?.rows??[],error:Boolean(error)})
-   })
-  },180)
-  return ()=>{live=false;clearTimeout(timer)}
- },[client,workspace,target,draft.newCompany,draft.query,retry])
- const matches=result?.query===draft.query?result:undefined
  const locked=busy||conflict!==undefined
  const failure=(code:unknown)=>code==='42501'?'Seu vínculo ou suas permissões mudaram. Seu rascunho foi preservado.':'Confira os campos do relato e tente novamente. Seu rascunho foi preservado.'
  async function submit(){
   if(locked)return
-  if(!target&&!draft.newCompany&&!matches?.companies.some(company=>company.id===draft.company)){
+  if(!target&&!draft.newCompany&&!draft.company?.id){
    setError('Escolha uma empresa disponível no resultado atual.');return
   }
   setError('');setBusy(true)
   const body={
    service:draft.service,country:draft.country,reported_on:draft.date,report_kind:draft.kind,
    scope:draft.scope,evidence:draft.evidence,pending:draft.pending,
-   ...(!target?{...(draft.newCompany?{company:{name:draft.name,city:draft.city}}:{company_id:draft.company}),owner_id:draft.owner}:{}),
+   ...(!target?{...(draft.newCompany?{company:{name:draft.name,city:draft.city}}:{company_id:draft.company?.id}),owner_id:draft.owner}:{}),
    ...(canEditFinance?{finance:{currency:draft.finance,setup:draft.setup.trim().replace(',','.'),maintenance:draft.maintenance.trim().replace(',','.'),maintenance_period:draft.maintenance.trim()?draft.period:''}}:{})
   }
   const payload=JSON.stringify([body,draft.revision])
@@ -92,16 +81,7 @@ export function ExternalNegotiationForm({client,workspace,people,target,report,c
     {draft.newCompany?<div className="fields">
      <Field label="Nome da empresa" required value={draft.name} on={name=>update({name})}/>
      <Field label="Cidade" value={draft.city} on={city=>update({city})}/>
-    </div>:<>
-     <Field label="Pesquisar empresa" type="search" value={draft.query} on={query=>update({query,company:''})}/>
-     <label className="field">Empresa existente<select aria-label="Empresa existente" required value={draft.company} onChange={event=>update({company:event.target.value})}>
-      <option value="">Selecione</option>
-      {matches?.companies.map(company=><option key={company.id} value={company.id}>{company.name}{company.city?' · '+company.city:''}</option>)}
-     </select></label>
-     {!matches&&<p role="status">Consultando cadastros…</p>}
-     {matches?.error&&<p role="alert">Busca indisponível. <button type="button" className="text-button" onClick={()=>setRetry(value=>value+1)}>Tentar novamente</button></p>}
-     {matches&&!matches.error&&!matches.companies.length&&<p>Nenhuma empresa encontrada. Revise o nome antes de criar um cadastro.</p>}
-    </>}
+    </div>:<CompanySearch client={client} workspace={workspace} value={draft.company??null} on={company=>update({company})}/>}
     <MemberIdSelect label="Responsável da negociação" people={people} value={draft.owner} on={owner=>update({owner})}/>
     {!draft.owner&&<p className="field-help">Sem seleção, o responsável será o integrante que registrar o relato.</p>}
    </>}

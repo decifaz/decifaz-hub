@@ -19,7 +19,9 @@ export function visibleFields(profile:Profile){
  const kind=text(profile,'client_kind'),verification=text(profile,'verification_code'),action=Boolean(text(profile,'next_action_id')||text(profile,'next'))
  return {
   contactInfo:text(profile,'contact_same')!=='true',
-  cnpj:text(profile,'legal_form')==='pj',
+  cnpj:text(profile,'legal_form')==='pj'&&(!text(profile,'country')||text(profile,'country')==='BR'),
+  cuit:text(profile,'country')==='AR',
+  legalName:text(profile,'legal_form')==='pj',
   registry:kind==='professional',
   serviceArea:text(profile,'site_type')==='none',
   criteria:verification==='partial'||verification==='checked',
@@ -30,6 +32,14 @@ export function visibleFields(profile:Profile){
   // Free next-action text written by meetings and follow-ups, without an action type.
   freeNext:Boolean(text(profile,'next'))&&!text(profile,'next_action_id'),
  }
+}
+
+export function normalizeCuit(value:string){
+ return value.replace(/[\s-]/g,'')
+}
+
+export function validCuit(value:string){
+ return /^[0-9]{11}$/.test(normalizeCuit(value))
 }
 
 // CNPJ, numeric or the alphanumeric format adopted in 2026: 12 characters [0-9A-Z] and 2 numeric check digits.

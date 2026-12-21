@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 export type Classification={kind:'segment'|'origin'|'action';id:string;label:string;parent_id:string|null;active:boolean;revision:number}
-export const commercialProfileKeys=['segment_id','origin_id','origin_other','owner_id','next_action_id','next_details','country','address_region','site_type','postal_code','uf','municipality_id','municipality_mode','district','street','number','complement','location_url','phone_kind','phone_normalized','verification_code','verification_criteria','verification_note','client_kind','legal_form','cnpj','legal_name','professional_registry','contact_same','service_area'] as const
+export const commercialProfileKeys=['segment_id','origin_id','origin_other','owner_id','next_action_id','next_details','country','address_region','site_type','postal_code','uf','municipality_id','municipality_mode','district','street','number','complement','location_url','phone_kind','phone_normalized','verification_code','verification_criteria','verification_note','client_kind','legal_form','cnpj','legal_name','professional_registry','contact_same','service_area','cuit'] as const
 export type CommercialProfile=Partial<Record<typeof commercialProfileKeys[number],string>>
 export const initialClassifications:Classification[]=[
  ...[['food','Alimentação'],['tourism','Turismo'],['beauty','Beleza e Estética'],['health','Saúde e Bem-estar'],['retail','Varejo'],['education','Educação'],['professional','Serviços Profissionais'],['other','Outros']].map(([id,label])=>({kind:'segment' as const,id,label,parent_id:null,active:true,revision:0})),

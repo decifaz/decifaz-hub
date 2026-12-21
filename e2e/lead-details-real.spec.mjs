@@ -108,3 +108,34 @@ test('Ficha: campo pesquisável único, Markdown seguro, texto sem rolagem inter
   await p.emulateMedia({media:'screen'});await p.evaluate(()=>dispatchEvent(new Event('afterprint')));await expect(p.locator('.lead-print')).toHaveCount(0)
  }finally{await c.close();await f.cleanup()}
 })
+
+test('Ficha argentina: CUIT opcional com validação da API e edição em duas sessões',async({page})=>{
+ test.skip(process.env.HUB_REAL_E2E!=='1','Somente Supabase local.')
+ const f=await operationalFixture()
+ try{
+  const fetchLead=()=>checked(f.second.client.from('hub_leads').select('name,profile,revision').eq('id',f.prospect).single())
+  const prior=await fetchLead()
+  const params={w:f.workspace,l:f.prospect,expected_revision:prior.revision}
+  const restricted=await f.owner.client.rpc('hub_save_lead',{...params,w:f.other,body:{name:prior.name,profile:{cuit:'99000000001'}}})
+  expect(restricted.error?.code).toBe('42501')
+  const invalid=await f.owner.client.rpc('hub_save_lead',{...params,body:{name:prior.name,profile:{country:'AR',cuit:'123'}}})
+  expect(invalid.error?.code).toBe('22023')
+  const argentina=await checked(f.owner.client.rpc('hub_save_lead',{...params,body:{name:prior.name,city:'Cosquín',profile:{country:'AR',legal_form:'pf'}}}))
+  expect(argentina.status).toBe('saved')
+  await page.addInitScript(s=>localStorage.setItem('sb-127-auth-token',JSON.stringify(s)),f.owner.session)
+  await page.goto('/')
+  await page.getByRole('navigation').getByRole('button',{name:'Captação e CRM',exact:true}).click()
+  await page.getByRole('button',{name:'Studio Aurora · fictício',exact:true}).click()
+  await page.locator('summary').filter({hasText:'Editar dados do estabelecimento'}).click()
+  await page.getByRole('button',{name:'Identificação e formalização',exact:true}).click()
+  await expect(page.getByLabel('CNPJ',{exact:true})).toHaveCount(0)
+  await page.getByRole('textbox',{name:'CUIT (opcional)',exact:true}).fill('99-00000000-1')
+  await page.getByRole('button',{name:'Salvar lead',exact:true}).click()
+  await expect(page.locator('.lead-details').getByText('Ficha salva.',{exact:true})).toBeVisible()
+  const after=await fetchLead()
+  expect(after.profile).toMatchObject({country:'AR',legal_form:'pf',cuit:'99000000001'})
+  const conflicted=await checked(f.second.client.rpc('hub_save_lead',{...params,expected_revision:argentina.current.revision,body:{name:prior.name,profile:{cuit:'99000000002'}}}))
+  expect(conflicted.status).toBe('conflict')
+  expect((await fetchLead()).profile.cuit).toBe('99000000001')
+ }finally{await f.cleanup()}
+})
