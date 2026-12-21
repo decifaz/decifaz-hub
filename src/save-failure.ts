@@ -11,15 +11,29 @@ export function saveFailureKind(error:unknown){
  const {code,message,status,statusCode}=asFailure(error)
  const http=Number(status??statusCode)
  if(code==='PGRST301'||code==='PGRST303'||http===401)return 'session'
- if(code==='42501'||http===403)return 'permission'
- if(code==='40001'||code==='40P01'||code==='55P03')return 'concurrent'
- if(code&&/^(22|23)/.test(code))return 'validation'
+ if(code==='42501'||['PZ001','PZ002','PZ003','PZ004'].includes(code??'')||http===403)return 'permission'
+ if(code==='PZ007'||code==='40001'||code==='40P01'||code==='55P03')return 'concurrent'
+ if(code&&(/^(22|23)/.test(code)||['PZ005','PZ006','PZ008','PZ009','PZ010'].includes(code)))return 'validation'
  if(code?.startsWith('08')||http===502||http===503||http===504||
   !code&&/failed to fetch|fetch failed|networkerror|network request failed/i.test(message??''))return 'connection'
  return 'unexpected'
 }
 
 export function saveFailureMessage(error:unknown,action:string){
+ const {code}=asFailure(error)
+ const proposalMessages:Record<string,string>={
+  PZ001:'Sua conta não tem permissão comercial para salvar esta proposta.',
+  PZ002:'O estabelecimento está indisponível neste espaço. Confira o vínculo antes de salvar.',
+  PZ003:'O aceite exige confirmação de um integrante da Administração.',
+  PZ004:'Somente a Administração pode editar os valores e condições comerciais.',
+  PZ005:'Confira título, escopo, validade, serviços, moeda e valores da proposta.',
+  PZ006:'Escolha uma reunião realizada deste estabelecimento ou deixe a reunião sem vínculo.',
+  PZ007:'A versão da proposta mudou ou já foi concluída. Abra a versão atual antes de continuar.',
+  PZ008:'Informe a data efetiva, até hoje e igual ou posterior ao último andamento registrado.',
+  PZ009:'Registre a evidência ou contexto do andamento antes de confirmar.',
+  PZ010:'Este andamento não é permitido na situação atual. Confira a etapa comercial e a versão vigente.',
+ }
+ if(code&&proposalMessages[code])return proposalMessages[code]
  switch(saveFailureKind(error)){
   case 'session':return 'Sua sessão expirou. Entre novamente para '+action+'.'
   case 'permission':return 'Sua conta não tem acesso para '+action+'. Confira seu espaço e papel.'
