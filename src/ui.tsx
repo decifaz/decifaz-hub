@@ -3,7 +3,7 @@ import {useEffect,useLayoutEffect,useId,useRef,useState,type ReactNode,type Form
 import {X,Inbox} from 'lucide-react'
 import {grade,type Triage} from './domain'
 import {useInvalidField} from './form-guidance'
-export type FieldProps={label:string; value:string|number; on:(v:string)=>void; required?:boolean; type?:string; options?:readonly string[]; suggestions?:readonly string[]; placeholder?:string; min?:number; max?:number|string; step?:string;help?:string;autoComplete?:HTMLInputAutoCompleteAttribute}
+export type FieldProps={label:string; value:string|number; on:(v:string)=>void; required?:boolean; type?:string; options?:readonly string[]; suggestions?:readonly string[]; placeholder?:string; min?:number|string; max?:number|string; step?:string;help?:string;autoComplete?:HTMLInputAutoCompleteAttribute}
 export function Field({label,value,on,required,type='text',options,suggestions,placeholder,min,max,step,help,autoComplete}:FieldProps){
  const list=useId()
  const description=help?list+'-help':undefined

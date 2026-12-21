@@ -32,6 +32,23 @@ export function saveFailureMessage(error:unknown,action:string){
 
 export type SaveIssue={message:string;field?:string}
 
+export function crmInteractionSaveIssue(error:unknown):SaveIssue{
+ const {code,message}=asFailure(error)
+ if(code==='22023'){
+  switch(message){
+   case 'Informe data efetiva válida':return {field:'date',message:'Informe a data em que o contato aconteceu, até hoje.'}
+   case 'Informe a data de retomada':return {field:'resume',message:'Informe uma data de retomada igual ou posterior à data do contato.'}
+   case 'Selecione uma reunião realizada deste estabelecimento':return {field:'meeting',message:'Escolha uma reunião realizada que ainda esteja vinculada a este estabelecimento.'}
+   case 'Use a data da reunião selecionada':return {field:'date',message:'Use a data da reunião selecionada ou escolha outra reunião.'}
+   case 'Responsável indisponível':return {field:'owner',message:'O responsável escolhido está indisponível. Selecione um integrante ativo.'}
+   case 'Tipo de ação indisponível':return {field:'action',message:'O tipo de ação escolhido está indisponível. Selecione uma opção ativa.'}
+   case 'Reabra a oportunidade pelo fluxo apropriado antes de registrar esse resultado':return {field:'outcome',message:'Para registrar esse resultado, retome a oportunidade ou escolha “Somente registrar”.'}
+  }
+ }
+ if(code==='42501'&&message==='Ganho exige Administração, aceite registrado e confirmação explícita')return {field:'outcome',message:'Para registrar Ganho, a Administração precisa confirmar o aceite da proposta e o resultado.'}
+ return {message:saveFailureMessage(error,'registrar esta interação')}
+}
+
 export function activitySaveIssue(error:unknown):SaveIssue{
  const {code,message}=asFailure(error)
  if(code==='22023'){

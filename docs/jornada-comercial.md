@@ -201,9 +201,13 @@ Em **Triagem comercial**, abra a negociação e escolha **Registrar interação*
 
 A migração `20261211165517_interacao_oportunidade.sql` acrescenta a RPC de interação. Ela usa a revisão da própria negociação, conserva o rascunho em caso de conflito e grava a interação e o acompanhamento na mesma transação. Homologar com `opportunity-desk-real.spec.mjs`. Na publicação, aplicar a migração antes do frontend. Para recuperar, voltar ao frontend anterior e conservar as interações e atividades gravadas.
 
-#Ao editar atividades ou formalizar um contrato, recusas de sessão, permissão e conexão recebem orientações próprias. A formalização confere término e renovação antes do envio do PDF. O erro de campo aparece junto ao controle e abre a seção correspondente. Os dados preenchidos permanecem disponíveis para correção.
+## Corrigir gravações recusadas
+
+Ao editar atividades ou formalizar um contrato, recusas de sessão, permissão e conexão recebem orientações próprias. A formalização confere término e renovação antes do envio do PDF. O erro de campo aparece junto ao controle e abre a seção correspondente. Os dados preenchidos permanecem disponíveis para correção.
 
 A proposta aberta pela ficha preserva o identificador do rascunho ao reenviar depois de uma falha de conexão. O cadastro direto de contratos abre a vigência se o término ou a renovação preceder o início. Na baixa manual, informe uma data até o dia atual em Fortaleza e valor maior que zero. Esses campos são conferidos antes do envio.
+
+Ao registrar uma interação na ficha do estabelecimento, use a data efetiva do contato, até hoje em Fortaleza. Para uma reunião realizada, use a data da reunião. Se houver retomada, informe uma data igual ou posterior à data do contato. Se um responsável ou tipo de ação deixar de estar disponível antes de gravar, o formulário destaca a escolha a revisar e mantém a edição. O registro segue usando a revisão, a transação e a idempotência existentes.
 
 ## Selecionar empresa na jornada
 
