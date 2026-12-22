@@ -25,7 +25,7 @@ Contexto de produto e UI: [PRODUCT.md](PRODUCT.md) e [DESIGN.md](DESIGN.md).
 - [Jornada comercial por oportunidade](docs/jornada-comercial.md) e [sua publicação](docs/publicacao-jornada-comercial.md)
 - [Rotina comercial: regularização, avisos e métricas](docs/rotina-comercial-confiavel.md) e [sua publicação](docs/publicacao-comercial-2026-11-29.md)
 - [Melhorias comerciais](docs/melhorias-comerciais.md), [endereços internacionais](docs/enderecos-internacionais.md)
-- [Prospecção](docs/prospeccao.md), [importação de estabelecimentos por CSV e JSON](docs/importacao-csv.md), [atividades e acompanhamentos](docs/atividades-acompanhamentos.md)
+- [Prospecção](docs/prospeccao.md), [operação argentina](docs/operacao-argentina.md), [importação de estabelecimentos por CSV e JSON](docs/importacao-csv.md), [atividades e acompanhamentos](docs/atividades-acompanhamentos.md)
 - [Ficha dedicada, rascunhos e propostas em etapas](docs/fichas-e-propostas.md), [ficha compartilhada e auditoria](docs/ficha-compartilhada.md)
 - [CRM paginado e exportação completa](docs/crm-paginado.md), [busca global autorizada](docs/busca-global.md)
 - [Comercial e Gerencial](docs/comercial-gerencial.md), [fontes do histórico de indicadores](docs/historico-indicadores.md)

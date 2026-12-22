@@ -62,9 +62,12 @@ export async function loadProposals(client:SupabaseClient, workspace:string, ser
   version:row.version,meetingId:row.meeting_id??undefined,status:row.status}))}
 }
 
-export function saveProposal(client:SupabaseClient, workspace:string, proposal:Proposal, decision?:{status:string;date:string;note:string}, financial=true) {
+export async function saveProposal(client:SupabaseClient, workspace:string, proposal:Proposal, decision?:{status:string;date:string;note:string}, financial=true) {
  const {id,leadId,seriesId,version,meetingId,title,scope,validity,setup,monthly,currency,services,terms}=proposal
- return client.rpc('hub_save_proposal',{w:workspace,l:leadId,p:id,s:seriesId??id,v:version,m:meetingId||null,
+ const args={w:workspace,l:leadId,p:id,s:seriesId??id,v:version,m:meetingId||null,
   body:decision?null:{title,scope,validity,services,...(financial?{setup,monthly,terms,currency:currency??'BRL'}:{})},decision:decision?.status??null,
-  occurred:decision?.date??null,evidence:decision?.note??null})
+  occurred:decision?.date??null,evidence:decision?.note??null}
+ const result=await client.rpc('hub_save_proposal_checked',args)
+ // Only a server predating this additive RPC can use the established contract.
+ return result.error?.code==='PGRST202'?client.rpc('hub_save_proposal',args):result
 }

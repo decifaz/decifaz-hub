@@ -170,3 +170,81 @@ Nos espaços com a jornada comercial ativa, a ficha abre com as negociações em
 ## Negociações registradas fora do Hub
 
 Use o [relato de negociação externa](negociacao-externa.md) para incorporar informações anteriores à jornada sem criar acontecimentos retroativos.
+
+## Aproveitar anotações no diagnóstico
+
+Na aba **Diagnóstico e soluções**, abra **Registrar diagnóstico** ou **Revisar diagnóstico** e escolha **Aproveitar anotações**. Use o resumo de uma reunião já realizada desta negociação ou cole o JSON abaixo. A consulta usa as reuniões que a sessão já tem permissão para ver. Nenhuma reunião é criada ou alterada ao aproveitar o resumo.
+
+```json
+{
+  "version": 1,
+  "source": "Entrevista fictícia da equipe comercial",
+  "summary": "Relato fictício sobre agendamento por telefone.",
+  "needs": "Confirmar o volume de remarcações.",
+  "solutions": "Avaliar integração de agenda."
+}
+```
+
+Informe a fonte e pelo menos um campo de texto. **Conferir anotações** mostra as sugestões. Campos já preenchidos começam desmarcados, com o texto atual exibido para comparação. Campos omitidos permanecem como estavam. **Aplicar à edição** apenas preenche o rascunho. Ao salvar, o histórico da negociação registra a ação e a ficha mostra a fonte informada nos campos aproveitados.
+
+Use o fluxo para anotações de diagnóstico realizado. O salvamento usa a mesma revisão da oportunidade e conserva pontuação e classificação já registradas. O JSON recusa dados financeiros, critérios de pontuação e comandos. O Hub registra a fonte declarada para consulta, sem verificar a autenticidade de uma ata externa.
+
+A publicação é de frontend. A recuperação volta ao frontend anterior e conserva diagnóstico, fontes e auditoria já gravados.
+
+## Registrar interação na negociação
+
+Em **Triagem comercial**, abra a negociação e escolha **Registrar interação**. Informe o resultado, a data e um resumo. A data começa em hoje no fuso de Fortaleza. Para **Resultado de reunião**, selecione uma reunião realizada daquela negociação. O registro usa a data da reunião, preserva a reunião existente e aceita um resultado de interação por reunião.
+
+**Aguardando resposta** atualiza a situação para **Aguardando retorno**. Os demais resultados registram o que foi informado. Interesse, concordância e desinteresse ficam no histórico. A proposta continua sendo o lugar para comprovar o aceite, e o encerramento permanece na situação da negociação.
+
+**Programar acompanhamento** e **Programar próxima ação** abrem o título, o responsável e o prazo. A etapa sugere um título do catálogo ativo do espaço. Em **Ver sugestões de ação**, escolha outra opção por finalidade ou edite o título livremente. As classificações arquivadas ficam fora das sugestões. As renomeações aparecem em novas escolhas, e o título já registrado na atividade fica preservado. Se já houver uma atividade pendente nesta negociação, o formulário começa pelo título registrado e pede confirmação explícita para atualizar a atividade. A Agenda e os avisos seguem as permissões, os prazos e a atribuição da atividade. O histórico registra a data do contato e a data da gravação separadamente. Os indicadores de interações legadas continuam com a cobertura documentada anteriormente.
+
+A migração `20261211165517_interacao_oportunidade.sql` acrescenta a RPC de interação. Ela usa a revisão da própria negociação, conserva o rascunho em caso de conflito e grava a interação e o acompanhamento na mesma transação. Homologar com `opportunity-desk-real.spec.mjs`. Na publicação, aplicar a migração antes do frontend. Para recuperar, voltar ao frontend anterior e conservar as interações e atividades gravadas.
+
+## Corrigir gravações recusadas
+
+Ao editar atividades ou formalizar um contrato, recusas de sessão, permissão e conexão recebem orientações próprias. A formalização confere término e renovação antes do envio do PDF. O erro de campo aparece junto ao controle e abre a seção correspondente. Os dados preenchidos permanecem disponíveis para correção. O diálogo mantém a proposta escolhida se outra sessão aprovar uma alternativa. Se a versão selecionada ficar indisponível, escolha explicitamente uma versão aprovada. Ao trocar de versão, selecione o PDF correspondente e confira novamente a confirmação administrativa e a decisão sobre previsões. Datas e responsável continuam preenchidos.
+
+A proposta aberta pela ficha preserva o identificador do rascunho ao reenviar depois de uma falha de conexão. O cadastro direto de contratos abre a vigência se o término ou a renovação preceder o início. Na baixa manual, informe uma data até o dia atual em Fortaleza e valor maior que zero. Esses campos são conferidos antes do envio.
+
+Ao registrar uma interação na ficha do estabelecimento, use a data efetiva do contato, até hoje em Fortaleza. Para uma reunião realizada, use a data da reunião. Se houver retomada, informe uma data igual ou posterior à data do contato. Se um responsável ou tipo de ação deixar de estar disponível antes de gravar, o formulário destaca a escolha a revisar e mantém a edição. O registro segue usando a revisão, a transação e a idempotência existentes.
+
+Os formulários conferem os limites de dias do próprio campo antes do envio. A mensagem apresenta a data no formato dia/mês/ano e indica o campo a corrigir. Isso cobre navegadores que aceitam a digitação de uma data fora do limite sem informar a falha à interface. As regras de gravação continuam sendo verificadas no servidor.
+
+### Triagem com informações incompletas
+
+Na triagem aberta pela ficha, **Salvar rascunho** guarda as informações que já estão disponíveis, mesmo quando segmento e cidade ainda faltam. O nome continua obrigatório. Ao escolher **Concluir triagem**, a tela indica o primeiro campo de identificação que falta e só confirma a conclusão depois de validar os demais critérios. O rascunho preserva a etapa comercial e a pontuação ainda não avaliada. As regras de presença digital e evidência valem desde o primeiro salvamento.
+
+## Selecionar empresa na jornada
+
+**Nova oportunidade** e **Registrar negociação externa** usam um único campo pesquisável para escolher a empresa. Abra para ver cadastros ou digite o nome sem precisar reproduzir os acentos. As sugestões mostram município e segmento quando disponíveis. Use as setas e Enter ou clique em uma opção. O Hub grava o identificador da opção selecionada.
+
+A busca consulta o CRM do espaço atual. Respostas de outro termo não aparecem na lista ativa. Se a consulta falhar, **Tentar novamente** preserva a pesquisa. Uma busca sem resultados mantém disponível a criação de uma empresa pelo comando próprio.
+
+## Cobertura das interações das negociações
+
+Em **Indicadores → Negociações independentes**, **Interações da negociação** usa eventos do comando **Registrar interação**. O total e os resultados usam a data informada na interação. O filtro de responsável usa o responsável atual da negociação. A data de início da série é a do primeiro registro gravado no espaço, mesmo que a pessoa tenha informado uma data de contato anterior. A série não reúne anotações livres, eventos automáticos nem interações cadastrais antigas.
+
+**Tempo até o primeiro contato da Decifaz** é a mediana dos dias corridos entre a criação da oportunidade e o primeiro evento **Contato realizado**, com datas no fuso de Fortaleza. Entram na amostra as negociações não legadas cujo primeiro contato ficou no período e ocorreu na data de criação ou depois dela. Um contato posterior no período não substitui o primeiro. Sem amostra, a mediana é indisponível. Tempo de resposta do cliente continua indisponível, pois falta um vínculo explícito entre contato e resposta.
+
+A exportação contém os totais do mesmo recorte carregado na tela. Ela inclui resultados, tamanho da amostra, mediana e início de cobertura. Resumos e valores comerciais não são exportados por esse controle.
+
+A migração `20261212025708_indicadores_interacoes.sql` amplia a resposta de `hub_opportunity_metrics` e indexa os eventos de interação, sem atualizar registros anteriores. Aplicar após a migração de registro de interações e antes do frontend. Para recuperar, usar o frontend anterior, mantendo a série, os eventos e as permissões.
+
+## Evidências por solução
+
+Na aba **Diagnóstico e soluções**, selecionar uma solução marca sua identificação. **Validar solução** registra o reconhecimento explícito de aderência. Essa decisão é separada do resultado da triagem e pode ser retirada enquanto a negociação está editável. Retirar a solução também retira a validação vigente. O histórico conserva as mudanças com ator, data e IDs anteriores e novos. Soluções arquivadas mantêm a evidência anterior e não aceitam nova validação.
+
+O envio comprovado vem da data da versão na proposta. Uma contratação registrada vem do contrato vinculado à versão, com a situação atual do contrato. A ficha pode mostrar ambas as evidências mesmo que a solução não esteja mais selecionada. Os snapshots guardam a referência mesmo após renomear a solução. Propostas antigas sem IDs exibem o nome histórico como uma referência separada. A consulta usa as views e políticas atuais e não inclui valores.
+
+A migração 20261212042758 acrescenta a lista de validações e estende a RPC existente com revisão, isolamento e recibo. Aplique primeiro a migração e valide as operações no ambiente de homologação. Depois publique o frontend. Para recuperar, retorne ao frontend anterior e mantenha as validações e o histórico gravados.
+
+O diretório de responsáveis mantém a última consulta bem-sucedida do próprio espaço durante uma atualização. Uma recusa da consulta limpa o resultado; o servidor continua conferindo vínculo ativo e permissões em cada gravação. Isso evita que uma atualização em segundo plano invalide temporariamente o formulário aberto.
+
+### Diagnóstico de recusas ao salvar proposta
+
+O editor e a mesa de oportunidades passam a distinguir falta de acesso, estabelecimento indisponível, autorização de aceite e condições comerciais, dados inválidos, vínculo de reunião, versão, data, evidência e transição de situação. A interface traduz apenas códigos conhecidos em orientações e preserva o rascunho. A descrição interna do servidor não é exibida automaticamente.
+
+A migração `20261220180000_diagnostico_proposta.sql` expande a RPC de propostas e mantém uma única implementação de gravação com as mesmas verificações, bloqueios, auditoria e restrições financeiras. O contrato de retorno booleano de `hub_save_proposal` continua disponível para o frontend anterior. Em banco ainda sem a RPC nova, o frontend recorre à anterior somente se a API informar que a função não existe. Na mesa de oportunidades, o comando continua atômico e propaga o motivo específico da recusa.
+
+Para publicar após revisão, aplique a migração antes deste frontend e confirme que uma proposta inválida não é gravada, que a versão vigente e as permissões são preservadas e que o frontend anterior continua utilizável. Para recuperar, volte ao frontend anterior preservando a expansão do banco. A regressão `currency-real.spec.mjs` verifica as recusas, compatibilidade e reenvio com dados fictícios.

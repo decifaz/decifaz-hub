@@ -7,3 +7,11 @@ Para uma futura entrega de videoconferência: disponibilizar ambiente/conta mode
 Recuperação da gestão: frontend #31 mantém colunas, vínculos, auditoria e proteção contra gravação legada das reuniões vinculadas. Não remover registros nem liberar notas a convidados como recuperação.
 
 Rotina operacional atual, notificações e recuperação: [guia dos sócios](rotina-socios.md). Videoconferência nativa é opcional para esta rodada e permanece planejada.
+
+## Agendar e registrar a ata
+
+Em **Projetos e entregas → Reuniões**, abra **Agendar reunião do projeto**. Confira data e responsável, informe os participantes e salve. A busca sugere integrantes ativos e aceita nomes sem acentos. Escolha uma sugestão ou mantenha o nome em texto. A reunião guarda esse texto como registro histórico.
+
+Use **Pauta, chamada e contrato** para preparar detalhes opcionais. O link de chamada precisa de HTTPS e o formulário indica esse campo se for necessário corrigi-lo. Ao marcar a reunião como **Realizada**, a ata fica visível e obrigatória. O acompanhamento é opcional e continua salvo junto da reunião. Em **Cancelada**, o formulário deixa de criar ou editar o acompanhamento. O que já foi registrado permanece consultável.
+
+Essa revisão altera somente o frontend. A RPC e a auditoria existentes continuam gravando a reunião e o acompanhamento. Se houver regressão após publicação aprovada, restaure o frontend anterior.

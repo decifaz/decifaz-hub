@@ -49,7 +49,8 @@ jobs:
         run: supabase stop --no-backup
   browser-with-supabase:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Inclui a suíte real e os ensaios sequenciais de migração e recuperação.
+    timeout-minutes: 40
     env:
       HUB_REAL_E2E: '1'
       VITE_HUB_MODE: shared
@@ -114,6 +115,7 @@ jobs:
             .validation/commercial-interactions
             .validation/digital-triage
             .validation/commercial-registration
+            .validation/lead-print
             .validation/ux-daily
             .validation/screen-captures
           retention-days: 7

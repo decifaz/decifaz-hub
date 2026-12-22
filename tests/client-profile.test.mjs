@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {clientTerms,validCnpj,visibleFields} from '../src/client-profile.ts'
+import {clientTerms,validCnpj,validCuit,visibleFields} from '../src/client-profile.ts'
 
 test('CNPJ numérico e alfanumérico de 2026, com e sem máscara',()=>{
  for(const v of ['11.222.333/0001-81','11222333000181','12.ABC.345/01DE-35','12abc34501de35'])assert.equal(validCnpj(v),true,v)
@@ -27,4 +27,15 @@ test('Campos condicionais aparecem só quando se aplicam',()=>{
  assert.deepEqual([action.nextDetails,action.otherAction,action.noDueReason,action.freeNext],[true,true,true,false])
  assert.equal(visibleFields({next:'Ligar na segunda',due:'2026-12-10'}).freeNext,true)
  assert.equal(visibleFields({next_action_id:'meeting',due:'2026-12-10'}).noDueReason,false)
+})
+
+test('CUIT aceita o formato argentino sem inferir formalização',()=>{
+ assert.equal(validCuit('99-00000000-1'),true)
+ assert.equal(validCuit('99000000001'),true)
+ assert.equal(validCuit('99-A0000000-1'),false)
+ assert.equal(validCuit('9900000001'),false)
+ assert.equal(visibleFields({country:'AR',legal_form:'pf'}).cuit,true)
+ assert.equal(visibleFields({country:'AR',legal_form:'pj'}).cnpj,false)
+ assert.equal(visibleFields({country:'AR',legal_form:'pj'}).legalName,true)
+ assert.equal(visibleFields({country:'BR'}).cuit,false)
 })
