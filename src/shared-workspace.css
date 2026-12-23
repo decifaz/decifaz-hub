@@ -246,3 +246,10 @@
 
 .external-negotiation-form > fieldset{border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px}
 .external-negotiation-form > fieldset fieldset{border:0;padding:0;margin:0;min-width:0}
+/* Agreements reuse shared fields and disclosures with breathing room in each task. */
+.opportunity-agreement { display:grid; gap:12px; }
+.opportunity-agreement fieldset { display:grid; gap:12px; padding:0; margin:12px 0; }
+.opportunity-agreement legend { font-weight:650; margin-bottom:6px; }
+.opportunity-agreement fieldset > label:not(.checkline) { display:grid; gap:5px; overflow-wrap:anywhere; }
+.opportunity-agreement .secondary-fields > div:not([hidden]) { display:grid; gap:10px; }
+.opportunity-agreement .actions { flex-wrap:wrap; }
