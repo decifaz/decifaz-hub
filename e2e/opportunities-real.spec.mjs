@@ -38,7 +38,17 @@ test('Acordo interno: sócio delega, equipe distribui, revisão de contrato e ap
   const agreement={base:'gross',currency:'BRL',amount:1200,company:2000,participants:[f.restricted.id,f.second.id],allocations:[],delegate:f.restricted.id,terms:'Hospedagem externa à parte',reference:'',review_on:f.today}
   const ledger=()=>Promise.all(['hub_receivables','hub_receipts'].map(t=>checked(f.admin.from(t).select('*').eq('workspace_id',f.workspace).order('proposal_id'))))
   const before=await ledger()
-  expect((await get()).state).toBe('pending')
+  expect(await get()).toMatchObject({state:'pending',partners_configured:false,admin:false})
+  const config={w:f.workspace,expected_revision:0,operation_id:randomUUID(),partners:[f.owner.id,f.second.id]}
+  expect((await save(f.owner.client,0,'save',agreement)).error?.code).toBe('42501')
+  expect((await f.restricted.client.rpc('hub_save_agreement_partners',config)).error?.code).toBe('42501')
+  expect((await checked(f.owner.client.rpc('hub_save_agreement_partners',config))).revision).toBe(1)
+  expect((await checked(f.owner.client.rpc('hub_save_agreement_partners',config))).revision).toBe(1)
+  await checked(f.admin.from('hub_members').update({role:'admin'}).eq('workspace_id',f.workspace).eq('user_id',f.restricted.id))
+  expect((await get(f.restricted.client)).admin).toBe(false)
+  expect((await save(f.restricted.client,0,'save',agreement)).error?.code).toBe('42501')
+  expect((await f.restricted.client.rpc('hub_save_agreement_partners',{...config,expected_revision:1,operation_id:randomUUID(),partners:[f.restricted.id,f.second.id]})).error?.code).toBe('42501')
+  await checked(f.admin.from('hub_members').update({role:'commercial'}).eq('workspace_id',f.workspace).eq('user_id',f.restricted.id))
   expect((await save(f.restricted.client,0,'save',agreement)).error?.code).toBe('42501')
   expect((await save(f.owner.client,0,'save',agreement,randomUUID(),f.other)).error?.code).toBe('42501')
   expect((await save(f.owner.client,0,'save',{...agreement,company:10001})).error?.code).toBe('22023')
@@ -111,5 +121,30 @@ test('Acordo interno: sócio delega, equipe distribui, revisão de contrato e ap
   expect(await get()).toMatchObject({state:'draft',agreement:{company:3000},approved:{company:2000},has_approved:true})
   await checked(f.admin.from('hub_members').update({active:false}).eq('workspace_id',f.workspace).eq('user_id',f.restricted.id))
   expect((await f.restricted.client.rpc('hub_opportunity_agreement',{w:f.workspace,o})).error?.code).toBe('42501')
+ }finally{await f.cleanup()}
+})
+
+test('Configuração dos sócios: confirmação explícita pela interface e autorização específica',async({page})=>{
+ test.setTimeout(120000)
+ const f=await operationalFixture();try{
+  sql("insert into hub_private.journey_settings values('"+f.workspace+"',true)")
+  const r=await checked(f.owner.client.rpc('hub_save_opportunity',{w:f.workspace,o:null,expected_revision:null,operation_id:randomUUID(),body:{company_id:f.prospect,title:'Configuração fictícia de sócios'}}))
+  const o=r.current.opportunity.id
+  await checked(f.admin.from('hub_members').update({role:'admin'}).eq('workspace_id',f.workspace).eq('user_id',f.restricted.id))
+  await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),f.owner.session)
+  await page.goto('/');await page.getByRole('button',{name:'Triagem comercial',exact:true}).click()
+  await page.getByRole('searchbox',{name:'Buscar empresa ou oportunidade'}).fill('Configuração fictícia de sócios')
+  await page.locator('.opportunity-list').getByRole('button',{name:'Configuração fictícia de sócios',exact:true}).click()
+  await page.getByRole('button',{name:'Formalização e acordo interno',exact:true}).click()
+  const panel=page.getByRole('region',{name:'Formalização e acordo interno'})
+  await expect(panel.getByText(/Defina os dois sócios autorizados/)).toBeVisible()
+  await panel.getByRole('checkbox',{name:'Marina · fictícia',exact:true}).check()
+  await panel.getByRole('checkbox',{name:'Caio · fictício',exact:true}).check()
+  page.once('dialog',dialog=>dialog.accept())
+  await panel.getByRole('button',{name:'Confirmar sócios autorizados'}).click()
+  await expect(panel.getByText(/Defina os dois sócios autorizados/)).toBeHidden()
+  const config=await checked(f.owner.client.rpc('hub_opportunity_agreement',{w:f.workspace,o}));expect(config).toMatchObject({partners_configured:true,admin:true});expect(config.partner_ids.sort()).toEqual([f.second.id,f.owner.id].sort())
+  const other=await checked(f.restricted.client.rpc('hub_opportunity_agreement',{w:f.workspace,o}))
+  expect(other).toMatchObject({admin:false,financial:true,can_configure:false})
  }finally{await f.cleanup()}
 })

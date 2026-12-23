@@ -10,7 +10,7 @@ import type {WorkspacePerson} from './workspace-people'
 type Split={id:string;share:number}
 type Agreement={base:'gross'|'net'|'custom';currency:'BRL'|'ARS';amount:number|null;company:number;participants:string[];allocations:Split[];delegate:string;terms:string;reference:string;review_on:string}
 type Review={status?:'requested'|'approved'|'changes';reviewer?:string;reference?:string;due_on?:string;note?:string;document_path?:string;document_label?:string}
-type Result={revision:number;state:'pending'|'draft'|'delegated'|'review'|'approved';admin:boolean;financial:boolean;delegate:boolean;can_request:boolean;can_decide:boolean;reviewers:string[];contract_review:Review;agreement?:Partial<Agreement>&{team_amount?:number|null};approved?:Agreement;has_approved:boolean;history?:{revision:number;command:string;actor_id:string;recorded_at:string;state:string;agreement?:Agreement;contract_review?:Review}[]}
+type Result={revision:number;state:'pending'|'draft'|'delegated'|'review'|'approved';admin:boolean;financial:boolean;delegate:boolean;can_request:boolean;can_decide:boolean;partners_configured:boolean;can_configure:boolean;partner_ids:string[];partner_revision:number;admin_candidates:string[];reviewers:string[];contract_review:Review;agreement?:Partial<Agreement>&{team_amount?:number|null};approved?:Agreement;has_approved:boolean;history?:{revision:number;command:string;actor_id:string;recorded_at:string;state:string;agreement?:Agreement;contract_review?:Review}[]}
 const states={pending:'Distribuição a definir',draft:'Rascunho',delegated:'Aguardando divisão técnica',review:'Aguardando aprovação',approved:'Distribuição aprovada'}
 const commands:Record<string,string>={save:'Condições salvas',delegate:'Divisão delegada',submit_split:'Divisão enviada',approve:'Divisão aprovada',request_contract:'Revisão de contrato solicitada',decide_contract:'Parecer do contrato registrado'}
 const reviewStates={requested:'Aguardando revisão do sócio',approved:'Revisão interna aprovada',changes:'Ajustes solicitados'}
@@ -24,6 +24,8 @@ export function OpportunityAgreement({client,workspace,opportunity,people,refres
  const [state,setState]=useState<Result>(),[error,setError]=useState(''),[message,setMessage]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0),[conflict,setConflict]=useState(false)
  const [draft,setDraft,clearDraft]=useSessionDraft<{revision:number;value:Agreement}|null>('agreement:'+opportunity,()=>null)
  const [request,setRequest]=useSessionDraft('contract-review:'+opportunity,()=>({reviewer:'',reference:'',due_on:'',note:''}))
+ const [partnerDraft,setPartnerDraft]=useState<string[]|undefined>()
+ const partnerOperation=useRef({key:'',id:crypto.randomUUID()})
  const [file,setFile]=useState<File>(),[fileId,setFileId]=useState(()=>crypto.randomUUID())
  const operation=useRef({key:'',id:crypto.randomUUID()})
  useEffect(()=>{
@@ -87,10 +89,34 @@ export function OpportunityAgreement({client,workspace,opportunity,people,refres
   if(r.error){setError('Não foi possível consultar o documento. Confira seu acesso.');return}
   const url=URL.createObjectURL(r.data),a=document.createElement('a');a.href=url;a.download=label;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
  }
+ async function savePartners(){
+  const partners=partnerDraft??state!.partner_ids
+  if(partners.length!==2){setError('Selecione exatamente os dois sócios.');return}
+  if(!window.confirm('Confirmar os dois integrantes que terão autoridade para definir e aprovar acordos internos?'))return
+  setBusy(true);setError('');setMessage('')
+  const args={w:workspace,expected_revision:state!.partner_revision,partners}
+  const key=JSON.stringify(args)
+  if(partnerOperation.current.key!==key)partnerOperation.current={key,id:crypto.randomUUID()}
+  try{
+   const r=await client.rpc('hub_save_agreement_partners',{...args,operation_id:partnerOperation.current.id})
+   if(r.error){setError(r.error.code==='42501'?'Somente os sócios autorizados podem alterar a configuração.':'Escolha dois administradores ativos, incluindo sua própria conta.');return}
+   if(r.data?.conflict){setError('Outra sessão alterou a lista de sócios. Consulte a configuração atual antes de salvar.');setPartnerDraft(undefined);setRefresh(n=>n+1);return}
+   setPartnerDraft(undefined);setMessage('Sócios autorizados registrados.');setRefresh(n=>n+1);onChanged()
+   partnerOperation.current={key:'',id:crypto.randomUUID()}
+  }catch{setError('Falha de conexão. A seleção foi preservada.')}finally{setBusy(false)}
+ }
  const review=state.contract_review
  return <section className="card panel opportunity-agreement" aria-label="Formalização e acordo interno">
   <h2>{projectContext?'Acordo financeiro da oportunidade':'Formalização e acordo interno'}</h2>
   <div className="actions"><Tag>{states[state.state]}</Tag><Tag>{review.status?reviewStates[review.status]:'Contrato: revisão interna não solicitada'}</Tag></div>
+  {!state.partners_configured&&<p role="status">Defina os dois sócios autorizados uma vez para este espaço antes de solicitar revisões ou distribuir valores.</p>}
+  {state.can_configure&&<SecondaryFields title="Sócios autorizados no espaço" defaultOpen={!state.partners_configured}>
+   <p>Selecione as duas contas de sócios que poderão definir e aprovar os acordos. Outros administradores mantêm seus papéis atuais.</p>
+   <fieldset disabled={busy}><legend>Responsáveis pela aprovação</legend>
+    {people.filter(person=>state.admin_candidates.includes(person.id)||(partnerDraft??state.partner_ids).includes(person.id)).map(person=><label className="checkline" key={person.id}><input type="checkbox" checked={(partnerDraft??state.partner_ids).includes(person.id)} disabled={!person.active} onChange={e=>{const current=partnerDraft??state.partner_ids;setPartnerDraft(e.target.checked?[...current,person.id]:current.filter(id=>id!==person.id))}}/>{person.name}{!person.active?' (desativado)':''}</label>)}
+    <button className="button primary" onClick={()=>void savePartners()}>Confirmar sócios autorizados</button>
+   </fieldset>
+  </SecondaryFields>}
   {state.state!=='approved'&&<p role="status">Distribuição interna pendente. A contratação pode continuar; os repasses ainda precisam de aprovação.</p>}
   {state.has_approved&&state.state!=='approved'&&<p>A última versão aprovada continua preservada enquanto o novo acordo aguarda revisão.</p>}
   {conflict&&<div className="draft-recovery"><p>Outra sessão alterou a revisão. Seu rascunho está preservado.</p><button className="button" onClick={()=>setRefresh(n=>n+1)}>Consultar revisão atual</button><button className="button" onClick={()=>{if(window.confirm('Descartar o rascunho local e carregar a revisão exibida?')){setDraft({revision:state.revision,value:{...initial,...state.agreement}});setConflict(false);setError('')}}}>Usar revisão atual</button></div>}

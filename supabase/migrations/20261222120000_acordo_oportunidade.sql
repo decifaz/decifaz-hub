@@ -15,10 +15,60 @@ create table hub_private.opportunity_agreement_versions (
 alter table hub_private.opportunity_agreement_versions enable row level security;
 revoke all on hub_private.opportunity_agreement_versions from public,anon,authenticated;
 
+-- Partner authority is narrower than general Administration. No workspace is configured by inference.
+create table hub_private.agreement_partner_versions(
+ workspace_id uuid not null references public.hub_workspaces(id) on delete cascade,
+ revision bigint not null check(revision>0),
+ partner_ids uuid[] not null check(cardinality(partner_ids)=2),
+ actor_id uuid not null,recorded_at timestamptz not null default clock_timestamp(),
+ primary key(workspace_id,revision)
+);
+alter table hub_private.agreement_partner_versions enable row level security;
+revoke all on hub_private.agreement_partner_versions from public,anon,authenticated;
+
+create function hub_private.agreement_partners(w uuid) returns uuid[]
+language sql stable security definer set search_path='' as $$
+ select coalesce((select partner_ids from hub_private.agreement_partner_versions where workspace_id=w order by revision desc limit 1),'{}'::uuid[])
+$$;
+create function hub_private.agreement_partner_can_manage(w uuid) returns boolean
+language sql stable security definer set search_path='' as $$
+ select public.hub_can(w,'admin',true) and auth.uid()=any(hub_private.agreement_partners(w))
+$$;
+create function hub_private.save_agreement_partners(w uuid,expected_revision bigint,operation_id uuid,partners uuid[]) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare actor uuid:=auth.uid();actual hub_private.agreement_partner_versions; receipt hub_private.command_receipts;payload jsonb;result jsonb;
+begin
+ if actor is null or not public.hub_can(w,'admin',true) then raise exception 'Acesso negado' using errcode='42501';end if;
+ if operation_id is null or expected_revision is null or expected_revision<0 or cardinality(partners) is distinct from 2
+  or partners[1] is null or partners[2] is null or partners[1]=partners[2] then raise exception 'Escolha dois sócios distintos' using errcode='22023';end if;
+ perform 1 from public.hub_workspaces where id=w for update;
+ payload:=jsonb_build_object('revision',expected_revision,'partners',partners);
+ perform pg_advisory_xact_lock(hashtextextended(w::text||operation_id::text,0));
+ select * into receipt from hub_private.command_receipts r where r.workspace_id=w and r.operation_id=save_agreement_partners.operation_id;
+ if found then
+  if receipt.actor_id<>actor or receipt.kind<>'agreement_partners' or receipt.payload<>payload then raise exception 'Operação já utilizada' using errcode='22023';end if;
+  return receipt.result;
+ end if;
+ select * into actual from hub_private.agreement_partner_versions where workspace_id=w order by revision desc limit 1;
+ if actual.revision is not null and not actor=any(actual.partner_ids) then raise exception 'Somente um sócio configurado pode alterar esta autorização' using errcode='42501';end if;
+ if expected_revision<>coalesce(actual.revision,0) then return jsonb_build_object('conflict',true);end if;
+ if not(actor=any(partners)) then raise exception 'Inclua sua conta entre os sócios autorizados' using errcode='22023';end if;
+ perform 1 from public.hub_members m where m.workspace_id=w and m.user_id=any(partners) order by m.user_id for share;
+ if (select count(*) from public.hub_members m where m.workspace_id=w and m.user_id=any(partners) and m.active and 'admin'=any(array[m.role]||m.extra_roles))<>2
+ or not public.hub_can(w,'admin',true) then raise exception 'Escolha dois administradores ativos deste espaço' using errcode='22023';end if;
+ insert into hub_private.agreement_partner_versions values(w,expected_revision+1,partners,actor,clock_timestamp());
+ result:=jsonb_build_object('revision',expected_revision+1,'partners',partners);
+ insert into hub_private.command_receipts values(w,operation_id,actor,'agreement_partners',payload,result);
+ return result;
+end $$;
+create function public.hub_save_agreement_partners(w uuid,expected_revision bigint,operation_id uuid,partners uuid[]) returns jsonb
+language sql security invoker set search_path='' as $$select hub_private.save_agreement_partners(w,expected_revision,operation_id,partners)$$;
+revoke all on function hub_private.agreement_partners(uuid),hub_private.agreement_partner_can_manage(uuid),hub_private.save_agreement_partners(uuid,bigint,uuid,uuid[]),public.hub_save_agreement_partners(uuid,bigint,uuid,uuid[]) from public,anon,authenticated;
+grant execute on function hub_private.save_agreement_partners(uuid,bigint,uuid,uuid[]),public.hub_save_agreement_partners(uuid,bigint,uuid,uuid[]) to authenticated;
 create function hub_private.opportunity_agreement(w uuid,o uuid) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 declare current_row hub_private.opportunity_agreement_versions; approved_row hub_private.opportunity_agreement_versions;
- admin boolean:=public.hub_can(w,'admin',true); finance boolean:=public.hub_can(w,'finance');
+ admin boolean:=hub_private.agreement_partner_can_manage(w); finance boolean:=public.hub_can(w,'finance'); general_admin boolean:=public.hub_can(w,'admin',true);
  delegate boolean; result jsonb;
 begin
  if auth.uid() is null or not public.hub_can(w,'commercial') or not exists (
@@ -30,8 +80,13 @@ begin
  select * into approved_row from hub_private.opportunity_agreement_versions
  where workspace_id=w and opportunity_id=o and state='approved' order by revision desc limit 1;
  result:=jsonb_build_object('revision',coalesce(current_row.revision,0),'state',coalesce(current_row.state,'pending'),
- 'admin',admin,'financial',finance,'delegate',coalesce(delegate,false),'can_request',public.hub_can(w,'commercial',true),
- 'reviewers',coalesce((select jsonb_agg(m.user_id) from public.hub_members m where m.workspace_id=w and m.active and 'admin'=any(array[m.role]||m.extra_roles)),'[]'),'can_decide',admin and coalesce(current_row.contract_review->>'reviewer'=auth.uid()::text,false),'contract_review',case when admin or finance or current_row.contract_review->>'requested_by'=auth.uid()::text then coalesce(current_row.contract_review,'{}') else jsonb_build_object('status',current_row.contract_review->>'status','reviewer',current_row.contract_review->>'reviewer','due_on',current_row.contract_review->>'due_on') end,'has_approved',approved_row.revision is not null);
+ 'admin',admin,'financial',finance,'delegate',coalesce(delegate,false),'can_request',public.hub_can(w,'commercial',true) and cardinality(hub_private.agreement_partners(w))=2,
+  'partners_configured',cardinality(hub_private.agreement_partners(w))=2,
+ 'can_configure',general_admin and (admin or cardinality(hub_private.agreement_partners(w))=0),
+ 'partner_ids',case when general_admin then to_jsonb(hub_private.agreement_partners(w)) else '[]'::jsonb end,
+ 'partner_revision',case when general_admin then coalesce((select max(revision) from hub_private.agreement_partner_versions where workspace_id=w),0) else 0 end,
+ 'admin_candidates',case when general_admin then coalesce((select jsonb_agg(m.user_id) from public.hub_members m where m.workspace_id=w and m.active and 'admin'=any(array[m.role]||m.extra_roles)),'[]') else '[]' end,
+ 'reviewers',coalesce((select jsonb_agg(m.user_id) from public.hub_members m where m.workspace_id=w and m.active and m.user_id=any(hub_private.agreement_partners(w)) and 'admin'=any(array[m.role]||m.extra_roles)),'[]'),'can_decide',admin and coalesce(current_row.contract_review->>'reviewer'=auth.uid()::text,false),'contract_review',case when admin or finance or current_row.contract_review->>'requested_by'=auth.uid()::text then coalesce(current_row.contract_review,'{}') else jsonb_build_object('status',current_row.contract_review->>'status','reviewer',current_row.contract_review->>'reviewer','due_on',current_row.contract_review->>'due_on') end,'has_approved',approved_row.revision is not null);
  if finance then
   result:=result||jsonb_build_object('agreement',coalesce(current_row.agreement,'{}'),
    'approved',approved_row.agreement,'history',coalesce((select jsonb_agg(to_jsonb(v) order by v.revision desc) from (
@@ -75,12 +130,13 @@ end $$;
 
 create function hub_private.save_opportunity_agreement(w uuid,o uuid,expected_revision bigint,operation_id uuid,command text,body jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare actor uuid:=auth.uid(); admin boolean:=public.hub_can(w,'admin',true); actual hub_private.opportunity_agreement_versions;
+declare actor uuid:=auth.uid(); admin boolean:=hub_private.agreement_partner_can_manage(w); actual hub_private.opportunity_agreement_versions;
  receipt hub_private.command_receipts; payload jsonb; result jsonb; agreement jsonb; review jsonb; state text;
  participants uuid[]; delegate uuid; reviewer uuid; team integer; company integer; reference text; document_path text; document_label text;
 begin
+ perform 1 from public.hub_workspaces where id=w for share;
  perform 1 from public.hub_members where workspace_id=w and user_id=actor and active for share;
- admin:=public.hub_can(w,'admin',true);
+ admin:=hub_private.agreement_partner_can_manage(w);
  if actor is null or not public.hub_can(w,'commercial') then raise exception 'Acesso negado' using errcode='42501'; end if;
  if operation_id is null or expected_revision is null or expected_revision<0 or command is null or command not in ('save','delegate','submit_split','approve','request_contract','decide_contract')
   or jsonb_typeof(body) is distinct from 'object' or length(body::text)>16000 then
@@ -139,7 +195,7 @@ begin
   if not public.hub_can(w,'commercial',true) then raise exception 'Acesso negado' using errcode='42501';end if;
   reviewer:=nullif(body->>'reviewer','')::uuid; reference:=btrim(coalesce(body->>'reference',''));
   if reviewer is null or reference='' or length(reference)>500 or exists(select 1 from jsonb_object_keys(body) k where k not in ('reviewer','reference','due_on','document_path','document_label'))
-   or not exists(select 1 from public.hub_members m where m.workspace_id=w and m.user_id=reviewer and m.active and 'admin'=any(array[m.role]||m.extra_roles)) then
+   or not exists(select 1 from public.hub_members m where m.workspace_id=w and m.user_id=reviewer and m.active and m.user_id=any(hub_private.agreement_partners(w)) and 'admin'=any(array[m.role]||m.extra_roles)) then
    raise exception 'Escolha um sócio administrador e identifique o documento a revisar' using errcode='22023';end if;
   perform hub_private.validate_agreement_members(w,array[reviewer]);
   if nullif(body->>'due_on','') is not null then perform (body->>'due_on')::date;end if;
@@ -175,7 +231,7 @@ revoke all on function hub_private.opportunity_agreement(uuid,uuid),hub_private.
 grant execute on function hub_private.opportunity_agreement(uuid,uuid),hub_private.save_opportunity_agreement(uuid,uuid,bigint,uuid,text,jsonb),public.hub_opportunity_agreement(uuid,uuid),public.hub_save_opportunity_agreement(uuid,uuid,bigint,uuid,text,jsonb) to authenticated;
 create function hub_private.opportunity_agreement_pending(w uuid) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
-declare admin boolean:=public.hub_can(w,'admin',true);
+declare admin boolean:=hub_private.agreement_partner_can_manage(w);
 begin
  if auth.uid() is null or not public.hub_can(w,'commercial') then raise exception 'Acesso negado' using errcode='42501';end if;
  return coalesce((select jsonb_agg(to_jsonb(q)) from (
