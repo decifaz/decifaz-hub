@@ -34,7 +34,7 @@ Contexto de produto e UI: [PRODUCT.md](PRODUCT.md) e [DESIGN.md](DESIGN.md).
 - [Propostas e projetos](docs/propostas-e-projetos.md), [Hub Operacional](docs/operacional.md)
 - [Mapa dos projetos no Dashboard](docs/mapa-projetos.md): pino por cidade com projetos, sem endereço exato
 - [Reuniões de projeto](docs/reunioes-projetos.md), [Tela por link](docs/compartilhamento-tela.md) e [seus limites e configuração privada](docs/revisao-publicacao-tela.md)
-- [Contratos e rastreabilidade](docs/contratos-rastreabilidade.md)
+- [Contratos e rastreabilidade](docs/contratos-rastreabilidade.md), [formalização e acordo interno](docs/acordo-interno.md)
 
 **Financeiro e avisos**
 - [Financeiro compartilhado](docs/financeiro-compartilhado.md), [obrigações e assinaturas](docs/obrigacoes-decifaz.md), [revisão financeira semanal](docs/revisao-financeira-semanal.md)
