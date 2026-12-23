@@ -42,6 +42,7 @@ test('Acordo interno: sócio delega, equipe distribui, revisão de contrato e ap
   expect((await save(f.restricted.client,0,'save',agreement)).error?.code).toBe('42501')
   expect((await save(f.owner.client,0,'save',agreement,randomUUID(),f.other)).error?.code).toBe('42501')
   expect((await save(f.owner.client,0,'save',{...agreement,company:10001})).error?.code).toBe('22023')
+  expect((await save(f.owner.client,0,'save',{...agreement,terms:{invalid:true}})).error?.code).toBe('22023')
   const opid=randomUUID()
   const delegated=await checked(save(f.owner.client,0,'delegate',agreement,opid))
   expect(delegated).toMatchObject({state:'delegated',revision:1})

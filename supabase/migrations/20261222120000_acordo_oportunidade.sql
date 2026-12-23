@@ -100,6 +100,8 @@ begin
  if command in ('save','delegate','approve','decide_contract') and not admin then raise exception 'Acesso negado' using errcode='42501'; end if;
  if command in ('save','delegate') then
   if exists(select 1 from jsonb_object_keys(body) k where k not in ('base','currency','amount','company','participants','allocations','delegate','terms','reference','review_on'))
+   or jsonb_typeof(body->'terms') is distinct from 'string' or jsonb_typeof(body->'reference') is distinct from 'string'
+   or jsonb_typeof(body->'delegate') is distinct from 'string' or jsonb_typeof(body->'review_on') is distinct from 'string'
    or coalesce(body->>'base','') not in ('gross','net','custom') or coalesce(body->>'currency','') not in ('BRL','ARS')
    or jsonb_typeof(body->'company') is distinct from 'number' or (body->>'company') !~ '^[0-9]+$'
    or jsonb_typeof(body->'participants') is distinct from 'array' or jsonb_array_length(body->'participants')>30
@@ -127,7 +129,7 @@ begin
   agreement:=jsonb_set(agreement,'{allocations}',body->'allocations'); state:='review';
  elsif command='approve' then
   if actual.state not in ('draft','review') or actual.revision is null or exists(select 1 from jsonb_object_keys(body) k where k<>'reference')
-   or btrim(coalesce(body->>'reference',''))='' or length(body->>'reference')>500 then
+   or jsonb_typeof(body->'reference') is distinct from 'string' or btrim(coalesce(body->>'reference',''))='' or length(body->>'reference')>500 then
    raise exception 'Confira a divisão e informe a referência da aprovação' using errcode='22023'; end if;
   participants:=array(select value::uuid from jsonb_array_elements_text(agreement->'participants'));
   perform hub_private.validate_agreement_members(w,participants);
