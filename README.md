@@ -87,4 +87,4 @@ Comparativos de UX reproduzíveis: `node scripts/ux-baseline-captures.mjs`, com 
 - `src/domain.ts` contém as entidades, critérios e métricas.
 - `src/pilot-app.tsx` e `src/pilot-journey.ts` implementam o modo compartilhado.
 - `src/repository.ts` cuida da persistência local da demonstração, que mantém os módulos legados e os dados fictícios.
-- `src/manual.json` guarda o manual estruturado.
+- O manual interno não é versionado nem distribuído com o app; o acesso é controlado fora do repositório.
