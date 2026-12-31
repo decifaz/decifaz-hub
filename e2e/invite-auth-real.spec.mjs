@@ -1,3 +1,4 @@
+import {mailUrl,apiUrl,appUrl} from './helpers/stack.mjs'
 import {test,expect} from '@playwright/test'
 import {createClient} from '@supabase/supabase-js'
 import {randomUUID} from 'node:crypto'
@@ -10,9 +11,9 @@ test('Auth sem registro público: convite prepara senha, recuperação preserva 
  test.skip(process.env.HUB_REAL_E2E!=='1','Auth e correio locais apenas')
  test.setTimeout(90000)
  const auth=await passwordAuth(),f=await operationalFixture(),contexts=[],users=[]
- const mailbox='http://127.0.0.1:54324'
+ const mailbox=mailUrl
  // GoTrue alone has no /auth/v1 routing, so admin API uses a tiny URL-normalizing fetch.
- const service=createClient('http://127.0.0.1:54321',process.env.HUB_TEST_ADMIN_KEY,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(url,options)=>{if(!String(url).includes('/auth/v1'))return fetch(url,options);const headers=new Headers(options?.headers);headers.set('Authorization','Bearer '+auth.adminToken);return fetch(String(url).replace('http://127.0.0.1:54321/auth/v1',auth.endpoint),{...options,headers})}}})
+ const service=createClient(apiUrl,process.env.HUB_TEST_ADMIN_KEY,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(url,options)=>{if(!String(url).includes('/auth/v1'))return fetch(url,options);const headers=new Headers(options?.headers);headers.set('Authorization','Bearer '+auth.adminToken);return fetch(String(url).replace(apiUrl+'/auth/v1',auth.endpoint),{...options,headers})}}})
  async function message(email){
   let id
   await expect.poll(async()=>{const data=await(await fetch(mailbox+'/api/v1/messages')).json();id=data.messages?.find(m=>m.To?.some(to=>to.Address===email))?.ID;return Boolean(id)},{timeout:15000}).toBe(true)
@@ -20,8 +21,8 @@ test('Auth sem registro público: convite prepara senha, recuperação preserva 
  }
  async function open(html){
   const context=await browser.newContext();contexts.push(context)
-  await context.route(auth.canonical+'/**',async route=>{const url=new URL(route.request().url());await route.fulfill({response:await route.fetch({url:'http://127.0.0.1:4181'+url.pathname+url.search})})})
-  await context.route('http://127.0.0.1:54321/**',async route=>{const request=route.request(),url=request.url().replace('http://127.0.0.1:54321/auth/v1',auth.endpoint);await route.fulfill({response:await route.fetch({url})})})
+  await context.route(auth.canonical+'/**',async route=>{const url=new URL(route.request().url());await route.fulfill({response:await route.fetch({url:appUrl+url.pathname+url.search})})})
+  await context.route(apiUrl+'/**',async route=>{const request=route.request(),url=request.url().replace(apiUrl+'/auth/v1',auth.endpoint);await route.fulfill({response:await route.fetch({url})})})
   const page=await context.newPage()
   const href=await page.evaluate(html=>{const doc=new DOMParser().parseFromString(html,'text/html');return [...doc.querySelectorAll('a')].find(a=>a.href.includes('token_hash='))?.href},html)
   if(!href)throw Error('Local email missing password action')
@@ -38,7 +39,7 @@ test('Auth sem registro público: convite prepara senha, recuperação preserva 
   expect(signup.status).toBe(422)
   const rejected=await signup.json();expect(rejected.msg??rejected.message).toMatch(/signups.*not allowed|signup.*disabled/i)
   const email=randomUUID()+'@example.invalid',invitation=await checked(f.owner.client.rpc('hub_create_invite',{w:f.workspace,e:email,r:['commercial']}))
-  const config=inviteMailConfig({HUB_AUTH_MAIL_MODE:'mailpit',SUPABASE_URL:'http://127.0.0.1:54321',HUB_AUTH_PORTAL_URL:'http://127.0.0.1:4181/'})
+  const config=inviteMailConfig({HUB_AUTH_MAIL_MODE:'mailpit',HUB_AUTH_MAILPIT_URL:mailUrl,SUPABASE_URL:apiUrl,HUB_AUTH_PORTAL_URL:appUrl+'/'})
   const sent=await deliverInvite({caller:f.owner.client,admin:service,inviteId:invitation.id,config})
   expect(sent).toEqual({state:'accepted'})
   const list=await checked(f.admin.auth.admin.listUsers({perPage:1000})),recipient=list.users.find(user=>user.email===email)

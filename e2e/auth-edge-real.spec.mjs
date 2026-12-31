@@ -1,3 +1,4 @@
+import {apiUrl,appUrl,mailUrl} from './helpers/stack.mjs'
 import{test,expect}from'@playwright/test'
 import{spawn}from'node:child_process'
 import{randomUUID}from'node:crypto'
@@ -6,9 +7,9 @@ import{operationalFixture,checked}from'./helpers/operational-fixture.mjs'
 test('Edge real de convite: sessão, origem, administrador, Mailpit e intervalo de reenvio',async()=>{
  test.skip(process.env.HUB_REAL_E2E!=='1','Somente Edge, Auth, banco e Mailpit locais')
  test.setTimeout(60000)
- if(process.env.VITE_SUPABASE_URL!=='http://127.0.0.1:54321')throw Error('Local only')
- const f=await operationalFixture(),origin='http://127.0.0.1:4181',email=randomUUID()+'@example.invalid'
- const env={...process.env,SUPABASE_URL:process.env.VITE_SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY:process.env.HUB_TEST_ADMIN_KEY,HUB_AUTH_MAIL_MODE:'mailpit',HUB_AUTH_PORTAL_URL:origin+'/',HUB_AUTH_MAIL_FROM:'acesso@example.invalid',HUB_AUTH_MAILPIT_URL:'http://127.0.0.1:54324'}
+ if(process.env.VITE_SUPABASE_URL!==apiUrl)throw Error('Local only')
+ const f=await operationalFixture(),origin=appUrl,email=randomUUID()+'@example.invalid'
+ const env={...process.env,SUPABASE_URL:process.env.VITE_SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY:process.env.HUB_TEST_ADMIN_KEY,HUB_AUTH_MAIL_MODE:'mailpit',HUB_AUTH_PORTAL_URL:origin+'/',HUB_AUTH_MAIL_FROM:'acesso@example.invalid',HUB_AUTH_MAILPIT_URL:mailUrl}
  const child=spawn('npx',['--yes','deno','run','--no-lock','--allow-env','--allow-net','--allow-read','e2e/helpers/auth-edge-local.mjs'],{env,shell:process.platform==='win32',stdio:['pipe','pipe','pipe']})
  let port,buffer='';child.stdout.on('data',chunk=>{buffer+=chunk;for(const line of buffer.split('\n'))try{const data=JSON.parse(line);if(Number.isInteger(data.authEdgeLocalPort))port=data.authEdgeLocalPort}catch{}})
  child.stderr.on('data',()=>{}) // No raw runtime/provider errors or environment values in artifacts.

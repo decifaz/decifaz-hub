@@ -1,3 +1,4 @@
+import {apiUrl} from './helpers/stack.mjs'
 import {operationalFixture} from './helpers/operational-fixture.mjs'
 import {chooseOption} from './helpers/choose-option.mjs'
 import {proposalStep} from './helpers/portal-ui.mjs'
@@ -8,7 +9,7 @@ import {randomUUID} from 'node:crypto'
 
 test('membros compartilham chamados e lançamentos financeiros com isolamento',async({page,browser})=>{
  test.skip(process.env.HUB_REAL_E2E!=='1','Requer a pilha local do Supabase.')
- const endpoint='http://127.0.0.1:54321'
+ const endpoint=apiUrl
  if(process.env.VITE_SUPABASE_URL!==endpoint)throw new Error('Use exclusivamente o Supabase local.')
  const key=process.env.VITE_SUPABASE_PUBLISHABLE_KEY
  const options={auth:{persistSession:false,autoRefreshToken:false}}

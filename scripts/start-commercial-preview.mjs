@@ -1,3 +1,4 @@
+import {apiUrl} from '../e2e/helpers/stack.mjs'
 import {spawn,spawnSync} from 'node:child_process'
 import {randomBytes} from 'node:crypto'
 import fs from 'node:fs'
@@ -8,7 +9,7 @@ import {weekStart} from '../src/management-data.ts'
 const cwd=process.cwd(),binary=process.argv[process.argv.indexOf('--tunnel')+1];if(!process.argv.includes('--tunnel')||!fs.existsSync(binary))throw Error('Informe --tunnel com o binário cloudflared local.');fs.mkdirSync('.validation',{recursive:true});const tunnel=spawn(binary,['tunnel','--url','http://127.0.0.1:4201','--no-autoupdate'],{windowsHide:true,stdio:['ignore','pipe','pipe']})
 const origin=await new Promise((resolve,reject)=>{let data='';const timer=setTimeout(()=>reject(Error('Tunnel unavailable')),45000);const read=x=>{data+=x;const m=data.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);if(m){clearTimeout(timer);resolve(m[0])}};tunnel.stdout.on('data',read);tunnel.stderr.on('data',read)})
 const run=(bin,args,extra={})=>{const r=spawnSync(bin,args,{encoding:'utf8',shell:bin==='npx',...extra});if(r.status)throw Error('Preview step failed; private output omitted');return r.stdout}
-const v=Object.fromEntries(run('npx',['--yes','supabase@3.0.0','status','-o','env']).split(/\r?\n/).flatMap(l=>{const m=l.match(/^([A-Z_]+)="(.*)"$/);return m?[[m[1],m[2]]]:[]}));if(v.API_URL!=='http://127.0.0.1:54321')throw Error('Local only')
+const v=Object.fromEntries(run('npx',['--yes','supabase@3.0.0','status','-o','env']).split(/\r?\n/).flatMap(l=>{const m=l.match(/^([A-Z_]+)="(.*)"$/);return m?[[m[1],m[2]]]:[]}));if(v.API_URL!==apiUrl)throw Error('Local only')
 const sha=run('git',['rev-parse','HEAD'],{cwd}).trim(),password=randomBytes(24).toString('base64url'),expires=Date.now()+86400000,root=cwd+'/.validation/commercial-dist'
 run('npx',['vite','build','--outDir',root],{cwd,env:{...process.env,VITE_HUB_MODE:'shared',VITE_SUPABASE_URL:origin+'/__supabase',VITE_SUPABASE_PUBLISHABLE_KEY:v.PUBLISHABLE_KEY}})
 const fixture=await commercialFixture({VITE_SUPABASE_URL:v.API_URL,VITE_SUPABASE_PUBLISHABLE_KEY:v.PUBLISHABLE_KEY,HUB_TEST_ADMIN_KEY:v.SECRET_KEY||v.SERVICE_ROLE_KEY});await registryFixture(fixture)

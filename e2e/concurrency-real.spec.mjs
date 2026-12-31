@@ -1,3 +1,4 @@
+import {apiUrl} from './helpers/stack.mjs'
 import {test,expect} from '@playwright/test'
 import {createClient} from '@supabase/supabase-js'
 import {randomUUID as uuid} from 'node:crypto'
@@ -5,7 +6,7 @@ import {sql,session,literal,authenticate} from './helpers/local-db.mjs'
 
 test('duas sessões: Comercial espera o bloqueio e preserva os preços recém-confirmados por Administração',async()=>{
  test.skip(process.env.HUB_REAL_E2E!=='1','Requer Supabase local.')
- if(process.env.VITE_SUPABASE_URL!=='http://127.0.0.1:54321')throw Error('Somente Supabase local')
+ if(process.env.VITE_SUPABASE_URL!==apiUrl)throw Error('Somente Supabase local')
  const admin=createClient(process.env.VITE_SUPABASE_URL,process.env.HUB_TEST_ADMIN_KEY,{auth:{persistSession:false}})
  const checked=async op=>{const {data,error}=await op;if(error)throw error;return data}
  const w=uuid(),l=uuid(),p=uuid(),users=[]

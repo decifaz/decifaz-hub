@@ -1,5 +1,6 @@
+import {containerName} from './stack.mjs'
 import {spawn,spawnSync} from 'node:child_process'
-export const container='supabase_db_decifaz-hub-e2e'
+export const container=containerName('db')
 const args=['exec','-i',container,'psql','-X','-q','-t','-A','-U','postgres','-v','ON_ERROR_STOP=1']
 export const literal=value=>"'"+String(value).replaceAll("'","''")+"'"
 export function sql(input){

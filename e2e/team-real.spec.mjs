@@ -1,3 +1,4 @@
+import {apiUrl,appUrl} from './helpers/stack.mjs'
 import {test,expect} from '@playwright/test'
 import {createClient} from '@supabase/supabase-js'
 import {randomUUID as uuid} from 'node:crypto'
@@ -5,7 +6,7 @@ import {randomUUID as uuid} from 'node:crypto'
 test('Equipe: admin edita conjuntos, servidor nega usuário comum e outro espaço, último admin permanece',async({browser})=>{
  test.skip(process.env.HUB_REAL_E2E!=='1','Somente pilha fictícia local.')
  test.setTimeout(90000)
- const endpoint='http://127.0.0.1:54321'
+ const endpoint=apiUrl
  if(process.env.VITE_SUPABASE_URL!==endpoint)throw Error('Somente Supabase local')
  const key=process.env.VITE_SUPABASE_PUBLISHABLE_KEY,settings={auth:{persistSession:false}}
  const service=createClient(endpoint,process.env.HUB_TEST_ADMIN_KEY,settings)
@@ -23,7 +24,7 @@ test('Equipe: admin edita conjuntos, servidor nega usuário comum e outro espaç
   const page=await context.newPage()
   page.setDefaultTimeout(15000)
   await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),person.session)
-  await page.goto('http://127.0.0.1:4181')
+  await page.goto(appUrl)
   await expect(page.getByRole('button',{name:'Sair',exact:true})).toBeVisible()
   return page
  }

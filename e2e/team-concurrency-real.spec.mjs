@@ -1,3 +1,4 @@
+import {apiUrl,appUrl} from './helpers/stack.mjs'
 import {test,expect} from '@playwright/test'
 import {createClient} from '@supabase/supabase-js'
 import {randomUUID as uuid} from 'node:crypto'
@@ -6,7 +7,7 @@ import {sql,session,literal,authenticate} from './helpers/local-db.mjs'
 test('Equipe: duas sessões serializam revisão; duas telas exigem revisão explícita do conflito',async({browser})=>{
  test.skip(process.env.HUB_REAL_E2E!=='1','Somente pilha fictícia local.')
  test.setTimeout(90000)
- const endpoint='http://127.0.0.1:54321'
+ const endpoint=apiUrl
  if(process.env.VITE_SUPABASE_URL!==endpoint)throw Error('Local only')
  const settings={auth:{persistSession:false}},key=process.env.VITE_SUPABASE_PUBLISHABLE_KEY
  const service=createClient(endpoint,process.env.HUB_TEST_ADMIN_KEY,settings)
@@ -25,7 +26,7 @@ test('Equipe: duas sessões serializam revisão; duas telas exigem revisão expl
   const context=await browser.newContext();contexts.push(context)
   const page=await context.newPage();page.setDefaultTimeout(15000)
   await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),person.session)
-  await page.goto('http://127.0.0.1:4181')
+  await page.goto(appUrl)
   await page.getByRole('button',{name:'Equipe',exact:true}).click()
   await expect(page.getByRole('form',{name:/^Papéis de /})).toHaveCount(3)
   return page

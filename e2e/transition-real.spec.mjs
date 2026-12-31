@@ -1,3 +1,4 @@
+import {apiUrl,appPort} from './helpers/stack.mjs'
 import {test,expect} from '@playwright/test'
 import {createClient} from '@supabase/supabase-js'
 import {randomUUID as uuid} from 'node:crypto'
@@ -7,7 +8,7 @@ import {sql} from './helpers/local-db.mjs'
 test('publicação em fases e rollback mantêm versões compatíveis e fecham JSON antes dos papéis restritos',async({browser})=>{
  test.skip(process.env.HUB_TRANSITION_E2E!=='1','Requer executor de transição local.')
  test.setTimeout(120000)
- const endpoint='http://127.0.0.1:54321'
+ const endpoint=apiUrl
  if(process.env.VITE_SUPABASE_URL!==endpoint)throw Error('Somente Supabase local')
  const key=process.env.VITE_SUPABASE_PUBLISHABLE_KEY
  const admin=createClient(endpoint,process.env.HUB_TEST_ADMIN_KEY,{auth:{persistSession:false}})
@@ -64,7 +65,7 @@ test('publicação em fases e rollback mantêm versões compatíveis e fecham JS
   await expect(old.getByRole('button',{name:'Proposta anterior',exact:true})).toBeVisible()
   // Old Edge + old frontend still work after expansion. New Edge is exercised
   // without routing by the current and bridge frontends below.
-  const current=await open(owner,4181)
+  const current=await open(owner,appPort)
   await current.getByRole('button',{name:'Propostas comerciais',exact:true}).click()
   await expect(current.getByRole('button',{name:'Proposta anterior',exact:true})).toBeVisible()
   const bridge=await open(owner,4183)
@@ -83,7 +84,7 @@ test('publicação em fases e rollback mantêm versões compatíveis e fecham JS
   await expect(bridge.getByRole('button',{name:'Proposta anterior',exact:true})).toBeVisible()
   expect(await checked(owner.client.rpc('hub_set_role',{w,u:sales.id,r:'commercial'}))).toBe(true)
   expect(await checked(owner.client.rpc('hub_set_role',{w,u:owner.id,r:'commercial'}))).toBe(false)
-  const restricted=await open(sales,4181)
+  const restricted=await open(sales,appPort)
   await restricted.getByRole('button',{name:'Propostas comerciais',exact:true}).click()
   await expect(restricted.getByRole('button',{name:'Proposta anterior',exact:true})).toBeVisible()
   await expect(restricted.getByRole('button',{name:'Financeiro',exact:true})).toHaveCount(0)

@@ -1,3 +1,4 @@
+import {apiUrl} from '../e2e/helpers/stack.mjs'
 import {spawn,spawnSync} from 'node:child_process'
 import {randomBytes,randomUUID} from 'node:crypto'
 import fs from 'node:fs'
@@ -9,7 +10,7 @@ import {sql} from '../e2e/helpers/local-db.mjs'
 const binary=process.argv[process.argv.indexOf('--tunnel')+1];if(!process.argv.includes('--tunnel')||!fs.existsSync(binary))throw Error('Informe --tunnel com cloudflared local.')
 const run=(bin,args,extra={})=>{const r=spawnSync(bin,args,{encoding:'utf8',shell:bin==='npx'&&process.platform==='win32',...extra});if(r.status)throw Error('Etapa da prévia recusada; saída privada omitida');return r.stdout}
 if(spawnSync('git',['check-ignore','-q','--','.validation/opportunity-preview-access.json']).status!==0)throw Error('Arquivo privado deve estar ignorado antes da gravação')
-const values=Object.fromEntries(run('npx',['--yes','supabase@3.0.0','status','-o','env']).split(/\r?\n/).flatMap(l=>{const m=l.match(/^([A-Z_]+)="(.*)"$/);return m?[[m[1],m[2]]]:[]}));if(values.API_URL!=='http://127.0.0.1:54321')throw Error('Somente Supabase local')
+const values=Object.fromEntries(run('npx',['--yes','supabase@3.0.0','status','-o','env']).split(/\r?\n/).flatMap(l=>{const m=l.match(/^([A-Z_]+)="(.*)"$/);return m?[[m[1],m[2]]]:[]}));if(values.API_URL!==apiUrl)throw Error('Somente Supabase local')
 fs.mkdirSync('.validation',{recursive:true});const tunnel=spawn(binary,['tunnel','--url','http://127.0.0.1:4205','--no-autoupdate'],{windowsHide:true,stdio:['ignore','pipe','pipe']})
 const origin=await new Promise((resolve,reject)=>{let data='';const timer=setTimeout(()=>reject(Error('Túnel indisponível')),45000);const read=x=>{data+=x;const m=data.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);if(m){clearTimeout(timer);resolve(m[0])}};tunnel.stdout.on('data',read);tunnel.stderr.on('data',read)})
 const sha=run('git',['rev-parse','HEAD']).trim(),password=randomBytes(24).toString('base64url'),expires=Date.now()+86400000,root=process.cwd()+'/.validation/opportunity-dist'

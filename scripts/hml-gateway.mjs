@@ -1,3 +1,4 @@
+import {apiPort,apiUrl,mailUrl} from '../e2e/helpers/stack.mjs'
 import {createServer,request as httpRequest} from 'node:http'
 import {randomBytes,timingSafeEqual} from 'node:crypto'
 import {readFile,writeFile,stat} from 'node:fs/promises'
@@ -12,8 +13,8 @@ const cookieName='__Host-decifaz_hml'
 const page=body=>'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Homologação · Decifaz Hub</title><style>body{font:16px system-ui;background:#f5f6fa;color:#1f2433;border-top:5px solid #ff6a13;margin:0}main{max-width:460px;margin:8vh auto;padding:26px}input,button,a{font:inherit}input,button{padding:12px;border-radius:8px;border:1px solid #8f9ab3}label{display:grid;gap:10px}button{background:#ff6a13;margin-top:16px;cursor:pointer}a{color:#3a4a6f;display:block;padding:15px;background:white;margin:12px 0;border-radius:8px}p{line-height:1.6}</style><main><h1>Decifaz Hub</h1>'+body+'</main></html>'
 const login=page('<h2>Homologação protegida</h2><p>Operacional, Comercial e Gerencial · somente dados fictícios.</p><form method="post" action="/__review/login"><label>Senha de revisão<input required name="password" type="password" autocomplete="current-password"></label><button>Entrar na homologação</button></form>')
 const home=page('<h2>Escolha um perfil fictício</h2><p>Não use seu e-mail ou dados reais. Os perfis abaixo pertencem apenas a esta homologação.</p><a href="/__review/persona/admin">Administração</a><a href="/__review/persona/comercial">Comercial · acesso restrito</a><a href="/__review/persona/segunda">Segunda sessão administrativa</a><p><a href="/">Continuar no Hub</a></p><form method="post" action="/__review/logout"><button>Encerrar acesso à prévia</button></form>')
-export function createGateway({origin,password,root,fixture,publicKey,sha='test',expires=Date.now()+86400000,upstream='http://127.0.0.1:54321'}){
- if(!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(origin)||password.length<20||upstream!=='http://127.0.0.1:54321')throw Error('Configuração de homologação inválida')
+export function createGateway({origin,password,root,fixture,publicKey,sha='test',expires=Date.now()+86400000,upstream=apiUrl}){
+ if(!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(origin)||password.length<20||upstream!==apiUrl)throw Error('Configuração de homologação inválida')
  const sessions=new Map(),attempts=new Map(),personas={admin:fixture.owner,comercial:fixture.restricted,segunda:fixture.second}
  // Synthetic cross-network probe only, protected by the review cookie. Bearer
  // material stays in process memory and is neither logged nor written to disk.
@@ -75,9 +76,9 @@ export function createGateway({origin,password,root,fixture,publicKey,sha='test'
     const {error}=await person.client.auth.signInWithOtp({email:person.email,options:{shouldCreateUser:false,emailRedirectTo:origin+'/'}});if(error)return send(503,'Auth fictício indisponível','text/plain')
     let link
     for(let n=0;n<30&&!link;n++){
-     const mailbox=await (await fetch('http://127.0.0.1:54324/api/v1/messages')).json()
+     const mailbox=await (await fetch(mailUrl+'/api/v1/messages')).json()
      const message=mailbox.messages?.find(m=>m.To?.some(t=>t.Address===person.email))
-     if(message){const mail=await(await fetch('http://127.0.0.1:54324/api/v1/message/'+message.ID)).json();link=mail.HTML?.match(/href="([^"]*\/auth\/v1\/verify[^"]+)"/)?.[1]?.replaceAll('&amp;','&')}
+     if(message){const mail=await(await fetch(mailUrl+'/api/v1/message/'+message.ID)).json();link=mail.HTML?.match(/href="([^"]*\/auth\/v1\/verify[^"]+)"/)?.[1]?.replaceAll('&amp;','&')}
      if(!link)await new Promise(r=>setTimeout(r,300))
     }
     if(!link)return send(503,'E-mail fictício não chegou ao Mailpit','text/plain')
@@ -112,7 +113,7 @@ export function createGateway({origin,password,root,fixture,publicKey,sha='test'
   if(until<Date.now()||req.headers.origin!==origin||!/^\/__supabase\/realtime\/v1\/websocket\/?$/.test(url.pathname)){
    socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');return
   }
-  const headers={...req.headers,host:'127.0.0.1:54321'};delete headers.cookie
+  const headers={...req.headers,host:'127.0.0.1:'+apiPort};delete headers.cookie
   const proxy=httpRequest(upstream+url.pathname.slice('/__supabase'.length)+url.search,{headers,method:'GET'})
   proxy.on('upgrade',(response,upstreamSocket,upstreamHead)=>{
    socket.write('HTTP/1.1 101 Switching Protocols\r\n'+Object.entries(response.headers).map(([k,v])=>k+': '+v).join('\r\n')+'\r\n\r\n')
@@ -131,7 +132,7 @@ if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){
  const {origin,password}=JSON.parse(input),shell=process.platform==='win32'
  const status=spawnSync('npx',['--yes','supabase@3.0.0','status','-o','env'],{encoding:'utf8',shell})
  const values=Object.fromEntries(status.stdout.split(/\r?\n/).flatMap(l=>{const m=l.match(/^([A-Z_]+)="(.*)"$/);return m?[[m[1],m[2]]]:[]}))
- if(values.API_URL!=='http://127.0.0.1:54321')throw Error('Somente pilha local')
+ if(values.API_URL!==apiUrl)throw Error('Somente pilha local')
  const env={...process.env,VITE_HUB_MODE:'shared',VITE_SUPABASE_URL:origin+'/__supabase',VITE_SUPABASE_PUBLISHABLE_KEY:values.PUBLISHABLE_KEY}
  const root=resolve('.validation/hml-dist'),build=spawnSync('npx',['vite','build','--outDir',root],{env,encoding:'utf8',shell})
  if(build.status!==0)throw Error('Build de homologação recusado')

@@ -1,3 +1,4 @@
+import {apiUrl} from '../e2e/helpers/stack.mjs'
 import {copySupabaseConfig,upgradeCommandError} from './upgrade-config.mjs'
 import {spawnSync} from 'node:child_process'
 import {mkdirSync,readFileSync,writeFileSync,readdirSync,copyFileSync} from 'node:fs'
@@ -12,7 +13,7 @@ const shell=process.platform==='win32',candidate=spawnSync('git',['rev-parse','H
 const run=(bin,args,extra={})=>{const r=spawnSync(bin,args,{encoding:'utf8',shell:bin==='npx'&&shell,...extra});if(r.status!==0)throw upgradeCommandError(bin,args,r);return r.stdout}
 const cli=args=>run('npx',['--yes','supabase@3.0.0',...args])
 const values=Object.fromEntries(cli(['status','-o','env']).split(/\r?\n/).flatMap(l=>{const m=l.match(/^([A-Z_]+)="(.*)"$/);return m?[[m[1],m[2]]]:[]}))
-if(values.API_URL!=='http://127.0.0.1:54321')throw Error('Somente pilha local')
+if(values.API_URL!==apiUrl)throw Error('Somente pilha local')
 const env={VITE_SUPABASE_URL:values.API_URL,VITE_SUPABASE_PUBLISHABLE_KEY:values.PUBLISHABLE_KEY,HUB_TEST_ADMIN_KEY:values.SECRET_KEY||values.SERVICE_ROLE_KEY}
 Object.assign(process.env,{VITE_HUB_MODE:'shared',VITE_SUPABASE_URL:env.VITE_SUPABASE_URL,VITE_SUPABASE_PUBLISHABLE_KEY:env.VITE_SUPABASE_PUBLISHABLE_KEY})
 const versions=['20261116020000','20261116030000','20261116050000'],files=readdirSync('supabase/migrations').sort()

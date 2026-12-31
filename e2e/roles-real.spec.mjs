@@ -1,3 +1,4 @@
+import {apiUrl} from './helpers/stack.mjs'
 import {test,expect} from '@playwright/test'
 import {createClient} from '@supabase/supabase-js'
 import {randomUUID as uuid} from 'node:crypto'
@@ -5,7 +6,7 @@ import {randomUUID as uuid} from 'node:crypto'
 test('matriz real: tabelas, RPCs, Edge, JSON financeiro, membros legados e isolamento',async({page})=>{
  test.skip(process.env.HUB_REAL_E2E!=='1','Requer Supabase local.')
  test.setTimeout(120000)
- const endpoint='http://127.0.0.1:54321'
+ const endpoint=apiUrl
  if(process.env.VITE_SUPABASE_URL!==endpoint)throw Error('Somente Supabase local')
  const options={auth:{persistSession:false,autoRefreshToken:false}}
  const admin=createClient(endpoint,process.env.HUB_TEST_ADMIN_KEY,options)

@@ -1,8 +1,9 @@
+import {apiUrl} from './stack.mjs'
 import {createClient} from '@supabase/supabase-js'
 import {randomUUID as uuid} from 'node:crypto'
 export const checked=async op=>{const {data,error}=await op;if(error)throw error;if(data===false)throw Error('Operação recusada');return data}
 export async function operationalFixture(env=process.env){
- const endpoint='http://127.0.0.1:54321'
+ const endpoint=apiUrl
  if(env.VITE_SUPABASE_URL!==endpoint)throw Error('Fixtures operacionais somente no Supabase local.')
  const options={auth:{persistSession:false,autoRefreshToken:false}}
  const admin=createClient(endpoint,env.HUB_TEST_ADMIN_KEY,options),workspace=uuid(),other=uuid(),users=[]
