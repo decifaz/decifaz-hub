@@ -27,10 +27,10 @@ export function SharedProjects({projects,leads,open}:{projects:SharedProject[];l
  return <Page title="Projetos e entregas" description="Acompanhe os projetos abertos a partir de propostas aceitas.">
   <div className="toolbar op-filters"><label>Buscar projeto ou estabelecimento<input value={query} onChange={e=>setQuery(e.target.value)}/></label><label>Responsável do projeto<select value={owner} onChange={e=>setOwner(e.target.value)}><option value="">Todos</option>{[...new Set(projects.map(p=>p.owner).filter(Boolean))].sort().map(o=><option key={o}>{o}</option>)}</select></label><label className="checkline"><input type="checkbox" checked={late} onChange={e=>setLate(e.target.checked)}/>Somente projetos vencidos</label></div>
   <p className="view-summary" role="status"><span><b>{rows.length}</b> projetos neste recorte</span><span>Prazo e responsável do projeto · abra a ficha para entregas e suporte</span></p>
-  {rows.length?<div className="card table-wrap"><table><thead><tr><th>Projeto</th><th>Estabelecimento</th><th>Responsável</th><th>Prazo</th><th>Situação</th></tr></thead>
+  {rows.length?<div className="card table-wrap"><table className="record-table"><thead><tr><th>Projeto</th><th>Estabelecimento</th><th>Responsável</th><th>Prazo</th><th>Situação</th></tr></thead>
   <tbody>{rows.map(item=><tr key={item.proposal_id}>
    <td><button className="text-button lead-name" onClick={()=>open(item.proposal_id)}>{item.approved.title}</button></td>
-   <td>{leads.find(lead=>lead.id===item.lead_id)?.name}</td><td>{item.owner||'—'}</td><td><Tag tone={item.due_on&&item.due_on<day()&&item.status!=='Entregue'?'rose':'neutral'}>{dateLabel(item.due_on??'')}{item.due_on&&item.due_on<day()&&item.status!=='Entregue'?' · Vencido':''}</Tag></td><td><Tag>{item.status}</Tag></td>
+   <td data-label="Estabelecimento">{leads.find(lead=>lead.id===item.lead_id)?.name}</td><td data-label="Responsável">{item.owner||'—'}</td><td data-label="Prazo"><Tag tone={item.due_on&&item.due_on<day()&&item.status!=='Entregue'?'rose':'neutral'}>{dateLabel(item.due_on??'')}{item.due_on&&item.due_on<day()&&item.status!=='Entregue'?' · Vencido':''}</Tag></td><td data-label="Situação"><Tag>{item.status}</Tag></td>
   </tr>)}</tbody></table></div>:<Empty title={projects.length?"Nenhum projeto neste recorte":"Nenhum projeto aberto"} detail={projects.length?"Ajuste a busca, o responsável ou o filtro de vencidos.":"Abra um projeto pela versão aceita de uma proposta comercial."}/>}
  </Page>
 }

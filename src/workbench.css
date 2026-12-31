@@ -83,6 +83,7 @@
 .shared-app .op-periods {margin-top:16px}
 .shared-app .op-periods .button {font-size:.875rem}
 .shared-app .view-summary {font-size:.875rem}
+.shared-app .fields>.button {align-self:end}
 .shared-app .view-summary .tag {white-space:normal;overflow-wrap:anywhere}
 .project-meetings>.actions {margin:8px 0 20px}
 .meeting-record {padding:16px 0;border-top:1px solid var(--line);display:grid;gap:10px}
