@@ -9,6 +9,7 @@ import {type Proposal,currencyOf,currencySymbol,dateLabel,day,money,moneyTotals,
 import type {SharedProject} from './pilot-projects'
 import {chargeKey as key,cents,financeMetrics,type Forecast,type Receipt,type Expense} from './shared-finance-metrics'
 import {Empty,Field,Page} from './ui'
+import {AuditChanges} from './audit-changes'
 
 type Write=(op:()=>PromiseLike<{error:unknown;data:unknown}>,success?:()=>void)=>Promise<boolean>
 const kinds=['Implantação','Mensalidade']
@@ -131,9 +132,9 @@ export function SharedFinance({client,workspace,projects,proposals=[],forecasts,
   <ExpensePanel client={client} workspace={workspace} expenses={expenses} month={month} busy={busy} write={write}/>
   <section className="card panel"><h2>Últimas alterações financeiras</h2>
    {audit.length?<ul>{audit.map(item=><li key={item.id}><details>
-    <summary>{dateLabel(item.occurred_at)} · {item.entity==='hub_expenses'?'Despesa':item.entity==='hub_receipts'?'Recebimento':'Previsão'} · {item.operation==='INSERT'?'Registro criado':item.after_record.reversed_at?'Estorno':'Baixa'}</summary>
-    <p>Conta responsável · {item.actor_id??'Sistema'}</p>
-    <pre className="details-line">{JSON.stringify({antes:item.before_record,depois:item.after_record},null,2)}</pre>
+    <summary>{dateLabel(item.occurred_at)} · {item.entity==='hub_expenses'?'Despesa':item.entity==='hub_receipts'?'Recebimento':'Previsão'} · {item.operation==='INSERT'?'Registro criado':item.after_record.reversed_at?'Estorno':'Baixa'}{item.after_record.title?' · '+item.after_record.title:''}</summary>
+    <p>Alterado por {item.actor_id?people.find(p=>p.id===item.actor_id)?.name??'integrante anterior':'Sistema'}</p>
+    <AuditChanges before={item.before_record} after={item.after_record}/>
    </details></li>)}</ul>:<Empty title="Nenhuma alteração registrada"/>}
   </section>
  </Page>
