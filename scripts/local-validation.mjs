@@ -1,3 +1,4 @@
+import {apiUrl,containerName} from '../e2e/helpers/stack.mjs'
 import {spawnSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 // Never persist or print the local service key. Never accept a remote URL.
@@ -8,13 +9,13 @@ const values=Object.fromEntries(status.stdout.split(/\r?\n/).flatMap(line=>{
  const match=line.match(/^([A-Z_]+)="(.*)"$/)
  return match?[[match[1],match[2]]]:[]
 }))
-if(values.API_URL!=='http://127.0.0.1:54321')throw Error('Somente a pilha local é permitida.')
+if(values.API_URL!==apiUrl)throw Error('Somente a pilha local é permitida.')
 const env={...process.env,HUB_REAL_E2E:'1',VITE_HUB_MODE:'shared',VITE_SUPABASE_URL:values.API_URL,
  VITE_SUPABASE_PUBLISHABLE_KEY:values.PUBLISHABLE_KEY,HUB_TEST_ADMIN_KEY:values.SECRET_KEY||values.SERVICE_ROLE_KEY}
 if(!env.VITE_SUPABASE_PUBLISHABLE_KEY||!env.HUB_TEST_ADMIN_KEY)throw Error('Chaves locais indisponíveis.')
 const activation=spawnSync('node',['scripts/enable-commercial-notice-fixtures.mjs'],{env,stdio:'inherit',shell});if(activation.status)process.exit(activation.status??1)
 for(const name of ['financeiro_jornada.sql','papeis_associacoes.sql','equipe.sql','historico_papeis.sql','convites.sql','integrantes_ativos.sql','revisao_operacional.sql','fechamentos.sql','identificacao_integrantes.sql','nomes_no_espaco.sql','moeda.sql']){
- const sql=spawnSync('docker',['exec','-i','supabase_db_decifaz-hub-e2e','psql','-U','postgres','-v','ON_ERROR_STOP=1'],{
+ const sql=spawnSync('docker',['exec','-i',containerName('db'),'psql','-U','postgres','-v','ON_ERROR_STOP=1'],{
   input:readFileSync(new URL('../supabase/tests/'+name,import.meta.url)),encoding:'utf8',shell,
  })
  if(sql.status!==0){process.stderr.write(sql.stderr);process.exit(sql.status??1)}

@@ -1,3 +1,4 @@
+import {apiUrl} from '../e2e/helpers/stack.mjs'
 import {spawnSync} from 'node:child_process'
 import {mkdir} from 'node:fs/promises'
 import {createServer} from 'vite'
@@ -6,7 +7,7 @@ import {commercialFixture} from './commercial-preview-fixture.mjs'
 const status=spawnSync('npx',['--yes','supabase@3.0.0','status','-o','env'],{encoding:'utf8',shell:process.platform==='win32'})
 if(status.status!==0)throw Error('Inicie a pilha local')
 const values=Object.fromEntries(status.stdout.split(/\r?\n/).flatMap(l=>{const m=l.match(/^([A-Z_]+)="(.*)"$/);return m?[[m[1],m[2]]]:[]}))
-if(values.API_URL!=='http://127.0.0.1:54321')throw Error('Somente pilha local')
+if(values.API_URL!==apiUrl)throw Error('Somente pilha local')
 const env={VITE_HUB_MODE:'shared',VITE_SUPABASE_URL:values.API_URL,VITE_SUPABASE_PUBLISHABLE_KEY:values.PUBLISHABLE_KEY,HUB_TEST_ADMIN_KEY:values.SECRET_KEY||values.SERVICE_ROLE_KEY}
 Object.assign(process.env,{VITE_HUB_MODE:'shared',VITE_SUPABASE_URL:env.VITE_SUPABASE_URL,VITE_SUPABASE_PUBLISHABLE_KEY:env.VITE_SUPABASE_PUBLISHABLE_KEY})
 const f=await commercialFixture(env),server=await createServer({server:{host:'127.0.0.1',port:4192,strictPort:true}}),browser=await chromium.launch()

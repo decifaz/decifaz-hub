@@ -1,3 +1,4 @@
+import {apiUrl} from '../e2e/helpers/stack.mjs'
 import {spawnSync} from 'node:child_process'
 import fs from 'node:fs'
 import {resolve,join} from 'node:path'
@@ -7,7 +8,7 @@ import {registryFixture} from './registry-preview-fixture.mjs'
 if(!process.argv.includes('--reset-local-fixtures'))throw Error('Discardable local only')
 const run=(bin,args,extra={})=>{const r=spawnSync(bin,args,{encoding:'utf8',shell:bin==='npx'&&process.platform==='win32',...extra});if(r.status)throw Error('Local upgrade failed: '+bin);return r.stdout}
 const cli=a=>run('npx',['--yes','supabase@3.0.0',...a])
-const v=Object.fromEntries(cli(['status','-o','env']).split(/\r?\n/).flatMap(l=>{const m=l.match(/^([A-Z_]+)="(.*)"$/);return m?[[m[1],m[2]]]:[]}));if(v.API_URL!=='http://127.0.0.1:54321')throw Error('Local only')
+const v=Object.fromEntries(cli(['status','-o','env']).split(/\r?\n/).flatMap(l=>{const m=l.match(/^([A-Z_]+)="(.*)"$/);return m?[[m[1],m[2]]]:[]}));if(v.API_URL!==apiUrl)throw Error('Local only')
 const baseline='12f94ca69b6427932cf239170956997003f8181e',version='20261123010000',reliability='20261123020000',root=resolve('.validation/financial-upgrade-'+crypto.randomUUID()),phase=join(root,'phase')
 fs.mkdirSync(phase,{recursive:true});const archive=spawnSync('git',['archive',baseline,'supabase/config.toml','supabase/migrations'],{maxBuffer:10e6});if(archive.status)throw Error('Published history missing');run('tar',['-xf','-','-C',phase],{input:archive.stdout,encoding:undefined})
 let f

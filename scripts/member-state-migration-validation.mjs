@@ -1,3 +1,4 @@
+import {apiUrl} from '../e2e/helpers/stack.mjs'
 import {spawnSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 import {sql} from '../e2e/helpers/local-db.mjs'
@@ -8,7 +9,7 @@ const run=args=>{
  return r.stdout
 }
 const status=run(['status','-o','env'])
-if(!/^API_URL="http:\/\/127\.0\.0\.1:54321"$/m.test(status.replaceAll('\r','')))throw Error('Somente a pilha local é permitida.')
+if(!new RegExp('^API_URL="'+apiUrl+'"$','m').test(status.replaceAll('\r','')))throw Error('Somente a pilha local é permitida.')
 const w='00000000-0000-4000-8000-000000003805',a='00000000-0000-4000-8000-000000003801',m='00000000-0000-4000-8000-000000003802'
 const digest=`select jsonb_build_object(
  'members',(select md5(jsonb_agg(to_jsonb(x)-'active' order by x.user_id)::text) from public.hub_members x where workspace_id='${w}'),

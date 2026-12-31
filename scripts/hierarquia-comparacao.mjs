@@ -1,3 +1,4 @@
+import {apiUrl} from '../e2e/helpers/stack.mjs'
 import {spawnSync} from 'node:child_process'
 import {mkdir,writeFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
@@ -11,7 +12,7 @@ const status=spawnSync('npx',['--yes','supabase@3.0.0','status','-o','env'],{enc
 if(status.status!==0)throw Error('Inicie o Supabase local')
 const values=Object.fromEntries(status.stdout.split(/\r?\n/).flatMap(l=>{const m=l.match(/^([A-Z_]+)="(.*)"$/);return m?[[m[1],m[2]]]:[]}))
 const env={VITE_HUB_MODE:'shared',VITE_SUPABASE_URL:values.API_URL,VITE_SUPABASE_PUBLISHABLE_KEY:values.PUBLISHABLE_KEY,HUB_TEST_ADMIN_KEY:values.SECRET_KEY||values.SERVICE_ROLE_KEY}
-if(env.VITE_SUPABASE_URL!=='http://127.0.0.1:54321')throw Error('Somente ambiente local isolado')
+if(env.VITE_SUPABASE_URL!==apiUrl)throw Error('Somente ambiente local isolado')
 const root=resolve('.validation/hierarchy-before'),out='docs/hierarquia/capturas'
 await mkdir(root,{recursive:true});await mkdir(out,{recursive:true})
 const archive=spawnSync('git',['archive','--format=tar',base,'src','public','index.html','package.json','tsconfig.json'],{maxBuffer:20*1024*1024})

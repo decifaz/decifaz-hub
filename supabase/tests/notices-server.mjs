@@ -1,3 +1,4 @@
+import {apiUrl,mailUrl} from '../../e2e/helpers/stack.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
@@ -8,7 +9,7 @@ import {processNotices,workerConfig} from '../functions/_shared/notice-worker.mj
 import {verifyNoticeEvent} from '../functions/_shared/notice-webhook.mjs'
 import fs from 'node:fs'
 const rpc=async(c,n,b={})=>checked(c.rpc(n,b))
-const config=workerConfig({HUB_NOTICE_MODE:'mailpit',SUPABASE_URL:'http://127.0.0.1:54321',HUB_NOTICE_FROM:'avisos@example.invalid',HUB_NOTICE_PORTAL_URL:'https://preview.example.invalid'})
+const config=workerConfig({HUB_NOTICE_MODE:'mailpit',HUB_NOTICE_MAILPIT_URL:mailUrl,SUPABASE_URL:apiUrl,HUB_NOTICE_FROM:'avisos@example.invalid',HUB_NOTICE_PORTAL_URL:'https://preview.example.invalid'})
 const prefs={internal_enabled:true,email_enabled:true,lead_days:[30,7,1,0],daily_digest:false,digest_hour:9,watch_scope:'space'}
 const data=q=>JSON.parse(sql(`select coalesce(json_agg(x),'[]') from (${q})x`))
 async function fixture(){

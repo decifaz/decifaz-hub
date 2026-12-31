@@ -1,10 +1,11 @@
+import {apiUrl} from './helpers/stack.mjs'
 import {test,expect} from '@playwright/test'
 import {createClient} from '@supabase/supabase-js'
 import {randomUUID as uuid} from 'node:crypto'
 
 test('Histórico: JWTs reais locais, duas RPCs, ator, revisões, RLS e escrita direta negada',async()=>{
  test.skip(process.env.HUB_REAL_E2E!=='1','Somente pilha fictícia local.')
- const endpoint='http://127.0.0.1:54321'
+ const endpoint=apiUrl
  if(process.env.VITE_SUPABASE_URL!==endpoint)throw Error('Local only')
  const key=process.env.VITE_SUPABASE_PUBLISHABLE_KEY,settings={auth:{persistSession:false}}
  const service=createClient(endpoint,process.env.HUB_TEST_ADMIN_KEY,settings)

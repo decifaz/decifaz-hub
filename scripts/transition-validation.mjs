@@ -1,3 +1,4 @@
+import {apiUrl} from '../e2e/helpers/stack.mjs'
 import {startLocalStack} from './start-local-stack.mjs'
 import {spawnSync} from 'node:child_process'
 import {mkdirSync,writeFileSync,readFileSync,symlinkSync,existsSync,rmSync} from 'node:fs'
@@ -12,7 +13,7 @@ const run=(command,args,options={})=>{
 const values=Object.fromEntries(run('npx',['--yes','supabase@3.0.0','status','-o','env']).split(/\r?\n/).flatMap(line=>{
  const m=line.match(/^([A-Z_]+)="(.*)"$/);return m?[[m[1],m[2]]]:[]
 }))
-if(values.API_URL!=='http://127.0.0.1:54321')throw Error('Somente a pilha local é permitida.')
+if(values.API_URL!==apiUrl)throw Error('Somente a pilha local é permitida.')
 const env={...process.env,HUB_TRANSITION_E2E:'1',HUB_REAL_E2E:'1',VITE_HUB_MODE:'shared',VITE_SUPABASE_URL:values.API_URL,
  VITE_SUPABASE_PUBLISHABLE_KEY:values.PUBLISHABLE_KEY,HUB_TEST_ADMIN_KEY:values.SECRET_KEY||values.SERVICE_ROLE_KEY}
 if(!env.VITE_SUPABASE_PUBLISHABLE_KEY||!env.HUB_TEST_ADMIN_KEY)throw Error('Chaves locais ausentes.')

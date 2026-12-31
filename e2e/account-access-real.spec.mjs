@@ -1,3 +1,4 @@
+import {apiUrl} from './helpers/stack.mjs'
 import {chooseOption} from './helpers/choose-option.mjs'
 import{test,expect}from'@playwright/test'
 import{createClient}from'@supabase/supabase-js'
@@ -29,10 +30,10 @@ test('Perfil obrigatório e sessão por senha valem na API; isolamento e conflit
   expect((await f.restricted.client.from('hub_proposals').select('record')).error?.code).toBe('42501')
   expect((await checked(f.owner.client.rpc('hub_team_profiles',{w:f.workspace}))).find(member=>member.user_id===f.owner.id).profile.full_name).toBe(stored.body.full_name)
   expect((await f.second.client.storage.from('hub-profile-photos').download(stored.path)).error).toBeNull()
-  const second=createClient('http://127.0.0.1:54321',process.env.VITE_SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});await checked(second.auth.signInWithPassword({email:f.owner.email,password:f.owner.password}))
+  const second=createClient(apiUrl,process.env.VITE_SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});await checked(second.auth.signInWithPassword({email:f.owner.email,password:f.owner.password}))
   const a=await checked(f.owner.client.rpc('hub_save_my_profile',{expected_revision:1,body:{...stored.body,work_area:'Área revisada fictícia'}}));expect(a.status).toBe('saved')
   const b=await checked(second.rpc('hub_save_my_profile',{expected_revision:1,body:{...stored.body,work_area:'Rascunho da segunda sessão'}}));expect(b.status).toBe('conflict');expect(b.current.work_area).toBe('Área revisada fictícia')
-  const link=await checked(f.admin.auth.admin.generateLink({type:'magiclink',email:f.owner.email})),otp=createClient('http://127.0.0.1:54321',process.env.VITE_SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}})
+  const link=await checked(f.admin.auth.admin.generateLink({type:'magiclink',email:f.owner.email})),otp=createClient(apiUrl,process.env.VITE_SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}})
   await checked(otp.auth.verifyOtp({token_hash:link.properties.hashed_token,type:'email'}))
   expect((await checked(otp.rpc('hub_account_status'))).password_session).toBe(false)
   expect((await checked(otp.from('hub_leads').select('id').eq('workspace_id',f.workspace)))).toHaveLength(0)

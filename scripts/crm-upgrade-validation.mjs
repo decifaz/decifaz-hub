@@ -1,3 +1,4 @@
+import {apiUrl} from '../e2e/helpers/stack.mjs'
 import {copySupabaseConfig,upgradeCommandError} from './upgrade-config.mjs'
 import {spawnSync} from 'node:child_process'
 import {mkdirSync,writeFileSync,readdirSync,copyFileSync} from 'node:fs'
@@ -11,7 +12,7 @@ if(!process.argv.includes('--reset-local-fixtures'))throw Error('Exige --reset-l
 const run=(bin,args,extra={})=>{const r=spawnSync(bin,args,{encoding:'utf8',shell:bin==='npx'&&process.platform==='win32',...extra});if(r.status!==0)throw upgradeCommandError(bin,args,r);return r.stdout}
 const cli=args=>run('npx',['--yes','supabase@3.0.0',...args])
 const values=Object.fromEntries(cli(['status','-o','env']).split(/\r?\n/).flatMap(l=>{const m=l.match(/^([A-Z_]+)="(.*)"$/);return m?[[m[1],m[2]]]:[]}))
-if(values.API_URL!=='http://127.0.0.1:54321')throw Error('Recusa ambiente remoto')
+if(values.API_URL!==apiUrl)throw Error('Recusa ambiente remoto')
 const env={VITE_SUPABASE_URL:values.API_URL,VITE_SUPABASE_PUBLISHABLE_KEY:values.PUBLISHABLE_KEY,HUB_TEST_ADMIN_KEY:values.SECRET_KEY||values.SERVICE_ROLE_KEY}
 Object.assign(process.env,{VITE_HUB_MODE:'shared',VITE_SUPABASE_URL:env.VITE_SUPABASE_URL,VITE_SUPABASE_PUBLISHABLE_KEY:env.VITE_SUPABASE_PUBLISHABLE_KEY})
 const candidate=run('git',['rev-parse','HEAD']).trim(),baseline='d0ae5dd47a48813d2d9c15166bcc5c3cd30a37b0',files=readdirSync('supabase/migrations').sort(),root=resolve('.validation/crm-upgrade-'+randomUUID())

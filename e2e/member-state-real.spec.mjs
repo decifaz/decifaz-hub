@@ -1,9 +1,10 @@
+import {apiUrl,appUrl} from './helpers/stack.mjs'
 import {test,expect} from '@playwright/test'
 import {createClient} from '@supabase/supabase-js'
 import {randomUUID as uuid} from 'node:crypto'
 import {sql,session,authenticate,literal} from './helpers/local-db.mjs'
 
-const endpoint='http://127.0.0.1:54321'
+const endpoint=apiUrl
 const checked=async op=>{const {data,error}=await op;if(error)throw error;return data}
 async function fixture(){
  if(process.env.VITE_SUPABASE_URL!==endpoint)throw Error('Somente banco/Auth/Edge locais fictícios')
@@ -28,7 +29,7 @@ async function fixture(){
   const context=await browser.newContext();contexts.push(context)
   const page=await context.newPage();page.setDefaultTimeout(15000)
   await page.addInitScript(value=>localStorage.setItem('sb-127-auth-token',JSON.stringify(value)),person.session)
-  await page.goto('http://127.0.0.1:4181')
+  await page.goto(appUrl)
   await expect(page.getByRole('button',{name:'Sair',exact:true})).toBeVisible()
   return page
  }

@@ -1,3 +1,4 @@
+import {apiUrl,appUrl,mailUrl} from './helpers/stack.mjs'
 import {openDisclosure} from './helpers/portal-ui.mjs'
 import {test,expect} from '@playwright/test'
 import {createClient} from '@supabase/supabase-js'
@@ -7,7 +8,7 @@ import {sql,session,literal,authenticate} from './helpers/local-db.mjs'
 test('Convites: destinatário verificado, dois aceites sobrepostos, revogação concorrente e vínculo existente',async()=>{
  test.skip(process.env.HUB_REAL_E2E!=='1','Somente Supabase local fictício.')
  test.setTimeout(90000)
- const endpoint='http://127.0.0.1:54321'
+ const endpoint=apiUrl
  if(process.env.VITE_SUPABASE_URL!==endpoint)throw Error('Local only')
  const key=process.env.VITE_SUPABASE_PUBLISHABLE_KEY,settings={auth:{persistSession:false}}
  const service=createClient(endpoint,process.env.HUB_TEST_ADMIN_KEY,settings)
@@ -78,7 +79,7 @@ test('Convites: destinatário verificado, dois aceites sobrepostos, revogação 
 test('Convites: gestão, Mailpit, senha existente, aceite explícito e falha de envio',async({browser})=>{
  test.skip(process.env.HUB_REAL_E2E!=='1','Somente Supabase e Mailpit locais.')
  test.setTimeout(90000)
- const endpoint='http://127.0.0.1:54321',origin='http://127.0.0.1:4181',mailbox='http://127.0.0.1:54324'
+ const endpoint=apiUrl,origin=appUrl,mailbox=mailUrl
  if(process.env.VITE_SUPABASE_URL!==endpoint)throw Error('Local only')
  const settings={auth:{persistSession:false}},service=createClient(endpoint,process.env.HUB_TEST_ADMIN_KEY,settings)
  const checked=async op=>{const {data,error}=await op;if(error)throw error;return data}
@@ -92,7 +93,7 @@ test('Convites: gestão, Mailpit, senha existente, aceite explícito e falha de 
   await checked(service.from('hub_members').insert({workspace_id:w,user_id:user.id,role:'admin'}))
   const adminContext=await browser.newContext();contexts.push(adminContext)
   const page=await adminContext.newPage();page.setDefaultTimeout(15000)
-  await page.route('**/functions/v1/hub-auth-invite',async route=>{const {deliverInvite,inviteMailConfig}=await import('../supabase/functions/_shared/auth-invite.mjs');const result=await deliverInvite({caller:owner,admin:service,inviteId:route.request().postDataJSON().invite_id,config:inviteMailConfig({HUB_AUTH_MAIL_MODE:'mailpit',SUPABASE_URL:endpoint,HUB_AUTH_PORTAL_URL:origin+'/'})});await route.fulfill({status:result.state==='accepted'?200:503,json:result})})
+  await page.route('**/functions/v1/hub-auth-invite',async route=>{const {deliverInvite,inviteMailConfig}=await import('../supabase/functions/_shared/auth-invite.mjs');const result=await deliverInvite({caller:owner,admin:service,inviteId:route.request().postDataJSON().invite_id,config:inviteMailConfig({HUB_AUTH_MAIL_MODE:'mailpit',HUB_AUTH_MAILPIT_URL:mailUrl,SUPABASE_URL:endpoint,HUB_AUTH_PORTAL_URL:origin+'/'})});await route.fulfill({status:result.state==='accepted'?200:503,json:result})})
   await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),session)
   await page.goto(origin);await page.getByRole('button',{name:'Equipe',exact:true}).click();await openDisclosure(page,'Convites de integrantes')
   const form=page.getByRole('form',{name:'Novo convite'})

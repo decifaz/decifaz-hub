@@ -1,3 +1,4 @@
+import {apiUrl} from '../e2e/helpers/stack.mjs'
 import {spawnSync} from 'node:child_process'
 import fs from 'node:fs'
 import {resolve,join} from 'node:path'
@@ -6,7 +7,7 @@ import {operationalFixture,checked} from '../e2e/helpers/operational-fixture.mjs
 if(!process.argv.includes('--reset-local-fixtures'))throw Error('Requer Supabase descartável, exclusivo e --reset-local-fixtures; nunca executar no ambiente da prévia.')
 const run=(bin,args,extra={})=>{const r=spawnSync(bin,args,{encoding:'utf8',shell:bin==='npx'&&process.platform==='win32',...extra});if(r.status)throw Error('Ensaio local falhou: '+bin);return r.stdout}
 const cli=a=>run('npx',['--yes','supabase@3.0.0',...a])
-const v=Object.fromEntries(cli(['status','-o','env']).split(/\r?\n/).flatMap(l=>{const m=l.match(/^([A-Z_]+)="(.*)"$/);return m?[[m[1],m[2]]]:[]}));if(v.API_URL!=='http://127.0.0.1:54321')throw Error('Somente banco local')
+const v=Object.fromEntries(cli(['status','-o','env']).split(/\r?\n/).flatMap(l=>{const m=l.match(/^([A-Z_]+)="(.*)"$/);return m?[[m[1],m[2]]]:[]}));if(v.API_URL!==apiUrl)throw Error('Somente banco local')
 const baseline='16dba63864ecb514247ce87f7082b66ac7dbe787',root=resolve('.validation/routine-upgrade-'+crypto.randomUUID()),phase=join(root,'phase')
 fs.mkdirSync(phase,{recursive:true});const archive=spawnSync('git',['archive',baseline,'supabase/config.toml','supabase/migrations'],{maxBuffer:10e6});if(archive.status)throw Error('Base publicada ausente');run('tar',['-xf','-','-C',phase],{input:archive.stdout,encoding:undefined})
 let f

@@ -1,3 +1,4 @@
+import {appUrl} from './helpers/stack.mjs'
 import {test,expect} from '@playwright/test'
 import {randomUUID} from 'node:crypto'
 import {operationalFixture,checked} from './helpers/operational-fixture.mjs'
@@ -62,7 +63,7 @@ test('Acordo interno: sócio delega, equipe distribui, revisão de contrato e ap
   expect((await save(f.restricted.client,1,'approve',{reference:'Não autorizado'})).error?.code).toBe('42501')
   expect((await save(f.restricted.client,1,'submit_split',{allocations:[{id:f.restricted.id,share:9000}]})).error?.code).toBe('22023')
   expect((await save(f.restricted.client,1,'submit_split',{allocations:[{id:f.restricted.id,share:10000}],company:0})).error?.code).toBe('22023')
-  const context=await browser.newContext({baseURL:'http://127.0.0.1:4181',viewport:{width:1440,height:1000}})
+  const context=await browser.newContext({baseURL:appUrl,viewport:{width:1440,height:1000}})
   try{
    const delegatePage=await context.newPage()
    await delegatePage.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),f.restricted.session)

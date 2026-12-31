@@ -1,3 +1,4 @@
+import {apiUrl} from '../e2e/helpers/stack.mjs'
 import {spawnSync} from 'node:child_process'
 import {mkdir,writeFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
@@ -10,7 +11,7 @@ const status=spawnSync('npx',['--yes','supabase@3.0.0','status','-o','env'],{enc
 if(status.status!==0)throw Error('Inicie a pilha local')
 const values=Object.fromEntries(status.stdout.split(/\r?\n/).flatMap(l=>{const m=l.match(/^([A-Z_]+)="(.*)"$/);return m?[[m[1],m[2]]]:[]}))
 const env={VITE_HUB_MODE:'shared',VITE_SUPABASE_URL:values.API_URL,VITE_SUPABASE_PUBLISHABLE_KEY:values.PUBLISHABLE_KEY,HUB_TEST_ADMIN_KEY:values.SECRET_KEY||values.SERVICE_ROLE_KEY}
-if(env.VITE_SUPABASE_URL!=='http://127.0.0.1:54321')throw Error('Somente pilha local')
+if(env.VITE_SUPABASE_URL!==apiUrl)throw Error('Somente pilha local')
 const root=resolve('.validation/experiencia-before');await mkdir(root,{recursive:true})
 const archive=spawnSync('git',['archive','--format=tar','4558ba48b65a46fe40d96e74091c2fc3b377a046','src','public','index.html','package.json','tsconfig.json'],{maxBuffer:20*1024*1024})
 if(archive.status!==0)throw Error('Base comparativa indisponível')
