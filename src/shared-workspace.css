@@ -162,7 +162,7 @@
 .shared-app .page-heading{padding-bottom:18px;border-bottom:1px solid var(--line)}
 .shared-app .page-heading h1{font-size:clamp(1.45rem,2.2vw,1.85rem);letter-spacing:-.025em}
 .shared-app .page-heading p{line-height:1.55;color:var(--muted)}
-.shared-app .header-actions .button{white-space:nowrap}@media(min-width:601px){.shared-app .page-heading{flex-wrap:wrap}.shared-app .page-heading>div:first-child{flex:1 1 280px}}
+.shared-app .topbar .crumb{flex:1 1 0;min-width:0}.shared-app .crumb b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(min-width:601px){.shared-app .page-heading{flex-wrap:wrap}.shared-app .page-heading>div:first-child{flex:1 1 280px}.shared-app .page-heading .actions{flex-wrap:wrap;max-width:100%}}
 .shared-app .record-grid{align-items:start}
 .shared-app input:is([type=date],[type=month]):focus-within{outline:2px solid var(--decifaz-orange);outline-offset:2px}
 .shared-app .segmented button[aria-pressed=true]{box-shadow:inset 0 -3px var(--decifaz-orange)}
