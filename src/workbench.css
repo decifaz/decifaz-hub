@@ -19,7 +19,7 @@
 .shared-app .page-heading h1 {font-size:clamp(1.5rem,2.2vw,1.9rem)}
 .shared-app .page-heading p {font-size:var(--type-body);max-width:70ch}
 .shared-app .workspace-strip {margin-bottom:8px;padding-bottom:8px}
-.shared-app .button {min-height:44px;padding:10px 14px;font-size:.875rem;line-height:1.35;white-space:normal;overflow-wrap:anywhere;min-width:0}
+.shared-app .button {min-height:44px;padding:10px 14px;font-size:.875rem;line-height:1.35;white-space:normal;overflow-wrap:break-word;min-width:0}
 .shared-app .button.primary {box-shadow:none}
 .shared-app .text-button {min-height:32px;padding-block:6px;font-size:.875rem;line-height:1.4}
 .shared-app .icon {min-width:40px;min-height:40px}
@@ -83,6 +83,10 @@
 .shared-app .op-periods {margin-top:16px}
 .shared-app .op-periods .button {font-size:.875rem}
 .shared-app .view-summary {font-size:.875rem}
+.shared-app .fields>.button {align-self:end}
+.shared-app .prospect {display:grid;gap:8px}
+.shared-app .prospect h2 .text-button {font:inherit;font-weight:700}
+.shared-app .prospect p {font-size:.875rem}
 .shared-app .view-summary .tag {white-space:normal;overflow-wrap:anywhere}
 .project-meetings>.actions {margin:8px 0 20px}
 .meeting-record {padding:16px 0;border-top:1px solid var(--line);display:grid;gap:10px}
@@ -115,6 +119,10 @@
  .shared-app .button,.shared-app .text-button {min-height:44px}
  .shared-app :is(input:not([type=checkbox]),select,textarea) {font-size:1rem}
  .shared-app .nav-group button {min-height:44px}
+ .shared-app .segmented button {min-height:44px;min-width:44px;justify-content:center}
+ .shared-app .nav-search input {min-height:44px}
+ :where(.shared-app main) summary {min-height:44px;align-content:center}
+ .shared-app :is(.op-funnel,.knowledge-index) button {min-height:44px}
  .shared-app .op-periods {grid-template-columns:repeat(3,minmax(0,1fr))}
  .shared-app .op-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
  .shared-app .op-filters :is(.agenda-query,button,.checkline) {grid-column:1/-1}
@@ -132,6 +140,14 @@
  .meeting-editor form>.actions>.button {flex:1}
  .meeting-record .actions>.button {flex:1}
 }
+@media(max-width:480px) {
+ /* O título da página já aparece no h1; a trilha cortada ("D...") não ajuda. */
+ .shared-app .topbar:not(:has(.space-switcher)) .crumb b {display:none}
+}
+@media(max-width:400px) {
+ .shared-app .op-filters {grid-template-columns:minmax(0,1fr)}
+ .shared-app .op-filters>* {grid-column:1/-1}
+}
 @media(max-width:360px) {.shared-app .crumb b {max-width:65px}.shared-app .header-actions {gap:4px}}
 
 /* Central: operational lists inherit the portal type, colors and table behavior. */
@@ -142,12 +158,15 @@
 @media(max-width:700px){
  .due-center .due-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:12px 0}
  .shared-app .due-center .due-controls .due-period{display:grid;margin:0;font-size:.875rem}.due-center .due-refresh{align-self:end;min-height:44px}.due-center .due-controls .due-windows{display:none}
+}
+
+@media screen{@container (max-width:690px){
  .shared-app .due-center .due-table tr{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:12px 0}
  .shared-app .due-center .due-table td:first-child{display:block}.shared-app .due-center .due-table td:first-child::before,.shared-app .due-center .due-table td:last-child::before{display:none}
  .shared-app .due-center .due-table td:first-child small{display:block;margin-top:4px}
  .shared-app .due-center .due-table td:last-child{display:block;grid-row:2}.shared-app .due-center .due-table td:nth-child(2){grid-row:3}.shared-app .due-center .due-table td:nth-child(3){grid-row:4}
  .due-center .due-table td:last-child .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.due-center .due-table td:last-child .button{flex:1 1 148px;overflow-wrap:normal;word-break:normal;min-height:44px}
-}
+}}
 
 /* Narrow media viewer; no portal navigation or internal data. */
 .screen-share{margin-block:1.5rem}.screen-preview{display:block;max-width:100%;width:32rem;aspect-ratio:16/9;background:#111;border-radius:.5rem;margin-block:1rem}.screen-share ul{padding-inline-start:1.25rem}.screen-share li{margin-block:1rem}.screen-viewer{max-width:72rem;margin:auto;padding:clamp(1rem,4vw,3rem);min-height:100dvh}.screen-brand{width:10rem;max-width:60%;padding:.75rem;background:#3a4a6f;border-radius:.5rem}.screen-viewer video{display:block;width:100%;max-height:70dvh;background:#111;border-radius:.5rem;margin-block:1rem}.screen-viewer form{max-width:28rem;display:grid;gap:1rem}
@@ -191,9 +210,10 @@
 .secondary-fields>div{padding-block:12px}
 .secondary-fields>div[hidden]{display:none}
 .draft-recovery{border:1px solid var(--line);padding:16px;display:grid;gap:12px;border-radius:8px;background:var(--soft)}
-.shared-app .toolbar .search:has(>span){display:grid;position:relative;padding:0;border:0;background:none;gap:6px}
+.shared-app .toolbar .search:has(>span){display:grid;position:relative;padding:0;border:0;outline:0;background:none;gap:6px}
 .shared-app .toolbar .search>span{font-size:.875rem;font-weight:600}
 .shared-app .toolbar .search>svg{display:none}
+.shared-app .toolbar .search:has(>span){min-width:min(100%,16rem)}
 .shared-app .toolbar .search>input{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:10px 12px}
 .field-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px}
 .field-heading>label{font-weight:600}

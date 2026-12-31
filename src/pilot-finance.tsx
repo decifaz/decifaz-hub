@@ -9,6 +9,7 @@ import {type Proposal,currencyOf,currencySymbol,dateLabel,day,money,moneyTotals,
 import type {SharedProject} from './pilot-projects'
 import {chargeKey as key,cents,financeMetrics,type Forecast,type Receipt,type Expense} from './shared-finance-metrics'
 import {Empty,Field,Page} from './ui'
+import {AuditChanges} from './audit-changes'
 
 type Write=(op:()=>PromiseLike<{error:unknown;data:unknown}>,success?:()=>void)=>Promise<boolean>
 const kinds=['Implantação','Mensalidade']
@@ -109,15 +110,15 @@ export function SharedFinance({client,workspace,projects,proposals=[],forecasts,
     </WorkflowForm>:<Empty title="Nenhuma previsão em aberto"/>}
    </section>
   </div>
-  <section className="card panel"><h2>Previsões</h2>{shownForecasts.length?<div className="table-wrap"><table>
+  <section className="card panel"><h2>Previsões</h2>{shownForecasts.length?<div className="table-wrap"><table className="record-table">
    <thead><tr><th>Projeto</th><th>Tipo</th><th>Vencimento</th><th>Previsto</th><th>Saldo</th></tr></thead>
-   <tbody>{shownForecasts.map(item=><tr key={key(item)}><td>{label(item.proposal_id)}</td><td>{item.kind}</td>
-    <td>{dateLabel(item.due_on)}</td><td>{money(item.amount,currency(item.proposal_id))}</td><td>{money(outstanding(item)/100,currency(item.proposal_id))}</td></tr>)}</tbody>
+   <tbody>{shownForecasts.map(item=><tr key={key(item)}><td>{label(item.proposal_id)}</td><td data-label="Tipo">{item.kind}</td>
+    <td data-label="Vencimento">{dateLabel(item.due_on)}</td><td data-label="Previsto">{money(item.amount,currency(item.proposal_id))}</td><td data-label="Saldo">{money(outstanding(item)/100,currency(item.proposal_id))}</td></tr>)}</tbody>
   </table></div>:<Empty title="Nenhuma previsão registrada"/>}</section>
-  <section className="card panel"><h2>Recebimentos</h2>{shownReceipts.length?<div className="table-wrap"><table>
+  <section className="card panel"><h2>Recebimentos</h2>{shownReceipts.length?<div className="table-wrap"><table className="record-table">
    <thead><tr><th>Projeto</th><th>Tipo</th><th>Data efetiva</th><th>Valor original</th><th>Estorno</th></tr></thead>
-   <tbody>{shownReceipts.map(item=><tr key={key(item)+item.id}><td>{label(item.proposal_id)}</td><td>{item.kind}</td>
-    <td>{dateLabel(item.received_on)}</td><td>{money(item.amount,currency(item.proposal_id))}</td><td>{item.reversed_at?
+   <tbody>{shownReceipts.map(item=><tr key={key(item)+item.id}><td>{label(item.proposal_id)}</td><td data-label="Tipo">{item.kind}</td>
+    <td data-label="Data efetiva">{dateLabel(item.received_on)}</td><td data-label="Valor original">{money(item.amount,currency(item.proposal_id))}</td><td data-label="Estorno">{item.reversed_at?
     <span>Estornado em {dateLabel(item.reversed_at)} · {item.reversal_reason}</span>:reverseId===item.id?
     <WorkflowForm onSubmit={e=>{e.preventDefault();if(reason.trim()&&!busy)void write(()=>client.rpc('hub_reverse_receipt',{
      w:workspace,p:item.proposal_id,k:item.kind,m:item.period,i:item.id,reason:reason.trim()
@@ -131,9 +132,9 @@ export function SharedFinance({client,workspace,projects,proposals=[],forecasts,
   <ExpensePanel client={client} workspace={workspace} expenses={expenses} month={month} busy={busy} write={write}/>
   <section className="card panel"><h2>Últimas alterações financeiras</h2>
    {audit.length?<ul>{audit.map(item=><li key={item.id}><details>
-    <summary>{dateLabel(item.occurred_at)} · {item.entity==='hub_expenses'?'Despesa':item.entity==='hub_receipts'?'Recebimento':'Previsão'} · {item.operation==='INSERT'?'Registro criado':item.after_record.reversed_at?'Estorno':'Baixa'}</summary>
-    <p>Conta responsável · {item.actor_id??'Sistema'}</p>
-    <pre className="details-line">{JSON.stringify({antes:item.before_record,depois:item.after_record},null,2)}</pre>
+    <summary>{dateLabel(item.occurred_at)} · {item.entity==='hub_expenses'?'Despesa':item.entity==='hub_receipts'?'Recebimento':'Previsão'} · {item.operation==='INSERT'?'Registro criado':item.after_record.reversed_at?'Estorno':'Baixa'}{item.after_record.title?' · '+item.after_record.title:''}</summary>
+    <p>Alterado por {item.actor_id?people.find(p=>p.id===item.actor_id)?.name??'integrante anterior':'Sistema'}</p>
+    <AuditChanges before={item.before_record} after={item.after_record}/>
    </details></li>)}</ul>:<Empty title="Nenhuma alteração registrada"/>}
   </section>
  </Page>
@@ -160,8 +161,8 @@ function ExpensePanel({client,workspace,expenses,month,busy,write}:{
    <Field label="Valor previsto (R$)" type="number" min={0.01} step="0.01" value={value} on={setValue} required/>
    <button className="button primary" disabled={busy}>Registrar despesa prevista</button>
   </WorkflowForm>
-  {shown.length?<div className="table-wrap"><table><thead><tr><th>Despesa</th><th>Vencimento</th><th>Previsto</th><th>Pagamento</th></tr></thead><tbody>
-   {shown.map(item=><tr key={item.id}><td>{item.title}</td><td>{dateLabel(item.due_on)}</td><td>{money(item.amount)}</td><td>{item.paid_on?
+  {shown.length?<div className="table-wrap"><table className="record-table"><thead><tr><th>Despesa</th><th>Vencimento</th><th>Previsto</th><th>Pagamento</th></tr></thead><tbody>
+   {shown.map(item=><tr key={item.id}><td>{item.title}</td><td data-label="Vencimento">{dateLabel(item.due_on)}</td><td data-label="Previsto">{money(item.amount)}</td><td data-label="Pagamento">{item.paid_on?
     dateLabel(item.paid_on)+' · '+money(item.paid_amount??0):selected===item.id?
     <WorkflowForm onSubmit={e=>{
      e.preventDefault()
