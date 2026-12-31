@@ -119,6 +119,7 @@
  .shared-app .segmented button {min-height:44px;min-width:44px;justify-content:center}
  .shared-app .nav-search input {min-height:44px}
  :where(.shared-app main) summary {min-height:44px;align-content:center}
+ .shared-app :is(.op-funnel,.knowledge-index) button {min-height:44px}
  .shared-app .op-periods {grid-template-columns:repeat(3,minmax(0,1fr))}
  .shared-app .op-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
  .shared-app .op-filters :is(.agenda-query,button,.checkline) {grid-column:1/-1}
