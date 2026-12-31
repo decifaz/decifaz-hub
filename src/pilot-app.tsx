@@ -30,7 +30,7 @@ import {ManagementHistory} from './management-history'
 import {SharedCrmList} from './shared-crm-list'
 import {allRows} from './load-all'
 import {LeadDetails} from './lead-details'
-import {Priority} from './ui'
+import {Priority,Unavailable} from './ui'
 import './shared-workspace.css'
 import './workbench.css'
 import {ViewStateProvider} from './view-state'
@@ -229,7 +229,7 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
   void client!.functions.invoke<{workspaces:Workspace[]}>('hub-workspaces',{body:{}}).then(({data,error})=>{
    if(!current)return
    if(error?.context?.status===403){setSpaces([]);setWorkspace('');setPage('convites');setReady(true);return}
-   if(error||!data?.workspaces.length){setError('Não foi possível acessar o CRM compartilhado.');return}
+   if(error||!data?.workspaces.length){setError('Não foi possível acessar o Hub. Confira sua conexão e tente novamente.');return}
    setSpaces(data.workspaces)
    setWorkspace(data.workspaces[0].id)
   })
@@ -379,6 +379,10 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
   const shortcut=(event:KeyboardEvent)=>{if(workspace&&ready&&(event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();if(!document.querySelector('dialog,[role="dialog"]'))setSearchOpen(true)}}
   document.addEventListener('keydown',shortcut);return()=>document.removeEventListener('keydown',shortcut)
  },[workspace,ready])
+ const retryLoad=()=>{setError('');void refreshMemberships().then(()=>reload(v=>v+1)).catch(()=>{})}
+ // Módulo que falhou não vira lista vazia ("cadastre o primeiro").
+ const failedPage={propostas:'Propostas',projetos:'Projetos',catalogo:'Catálogo',agenda:'Agenda',reunioes:'Reuniões'}[page as string]
+ const blocked=!!failedPage&&moduleErrors.includes(failedPage)
  const signOut=()=>void client!.auth.signOut().then(({error})=>{if(error)setError('Não foi possível sair. Tente novamente.')})
  return <div className="app shared-app">
   {menu&&<button className="mobile-scrim" aria-label="Fechar navegação" onClick={()=>setMenu(false)}/>}
@@ -392,8 +396,8 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
    <div className="header-actions"><button className="button compact global-search-trigger" disabled={!workspace||!ready} onClick={()=>setSearchOpen(true)} data-tour-anchor="header" aria-label="Buscar registros" title="Buscar registros · Ctrl+K">Buscar <kbd>Ctrl K</kbd></button>{spaces.length>1&&<label className="space-switcher"><span>Espaço de trabalho</span><select disabled={busy} value={workspace} onChange={e=>{setReady(false);setError('');clearWorkspaceData();setWorkspace(e.target.value);setPage('dashboard')}}>{spaces.map(space=><option key={space.id} value={space.id}>{space.name}</option>)}</select></label>}<button className="icon theme" onClick={()=>setDark(!dark)} aria-label={dark?'Ativar tema claro':'Ativar tema escuro'}>{dark?<Sun size={19}/>:<Moon size={18}/>}</button>{openProfile&&<button className="button compact" onClick={openProfile}>Meu cadastro</button>}<button className="button compact" disabled={busy} onClick={signOut}>Sair</button></div>
   </header>
   <ViewStateProvider key={workspace}><SessionDrafts key={workspace+JSON.stringify(role)}><main className="pilot" id="conteudo" tabIndex={-1}>
-   <div className="workspace-strip row-between"><p><span className="live-dot" aria-hidden="true"/> {spaces.find(space=>space.id===workspace)?.name??'Decifaz Hub'}</p><div className="actions">{loadingData&&ready&&<small role="status">Atualizando dados…</small>}<button className="button compact" disabled={busy||!workspace} onClick={()=>{setError('');void refreshMemberships().then(()=>reload(v=>v+1)).catch(()=>{})}}>Atualizar</button></div></div>
-  {error&&<p role="alert">{error}{!workspace&&<button className="button" onClick={()=>{setError('');void refreshMemberships().catch(()=>{})}}>Tentar novamente o acesso</button>}</p>}
+   <div className="workspace-strip row-between"><p><span className="live-dot" aria-hidden="true"/> {spaces.find(space=>space.id===workspace)?.name??'Decifaz Hub'}</p><div className="actions">{loadingData&&ready&&<small role="status">Atualizando dados…</small>}<button className="button compact" disabled={busy||!workspace} onClick={retryLoad}>Atualizar</button></div></div>
+  {error&&<p role="alert">{error}{!workspace&&' '}{!workspace&&<button className="button" onClick={()=>{setError('');void refreshMemberships().catch(()=>{})}}>Tentar novamente o acesso</button>}</p>}
   {moduleErrors.map(label=><p role="alert" key={label}>{label}: não foi possível carregar. Os demais módulos continuam disponíveis.</p>)}
   {notice&&<p role="status">{notice}</p>}
   {!ready&&!error&&<p role="status">Carregando o CRM…</p>}
@@ -406,7 +410,7 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
    {can(role,'finance')&&internal.error&&<p role="alert">{internal.error}</p>}
    {dueReturn&&['contratos','obrigacoes','financeiro'].includes(page)&&<button className="button" onClick={()=>{setDueReturn(false);go('vencimentos')}}>← Voltar à Central de vencimentos</button>}
    {page==='vencimentos'&&<DueCenter key={workspace+String(can(role,'finance'))+currentUser} client={client!} workspace={workspace} userId={currentUser} people={people} projects={projects} contracts={contractRows} revision={revision} open={openDue} processing={administrator?<NoticeProcessing key={workspace} client={client!} workspace={workspace} people={people}/>:undefined}/>}
-   {page==='obrigacoes'&&(can(role,'finance')?<InternalFinance revision={revision} key={workspace} client={client!} workspace={workspace} plans={internal.data.plans} bills={internal.data.bills} leads={commercialData.leads} contracts={contractRows} projects={projects} openPlan={obligationId} openBill={billId} saved={()=>reload(v=>v+1)}/>:<p role="status">Seu papel não permite consultar obrigações financeiras.</p>)}
+   {page==='obrigacoes'&&(can(role,'finance')?internal.error&&!internal.data.plans.length?<Unavailable title="Obrigações da Decifaz" retry={retryLoad}/>:<InternalFinance revision={revision} key={workspace} client={client!} workspace={workspace} plans={internal.data.plans} bills={internal.data.bills} leads={commercialData.leads} contracts={contractRows} projects={projects} openPlan={obligationId} openBill={billId} saved={()=>reload(v=>v+1)}/>:<p role="status">Seu papel não permite consultar obrigações financeiras.</p>)}
    {page==='contratos'&&<Contracts revision={revision} key={workspace} client={client!} workspace={workspace} admin={administrator} financial={can(role,'finance')} leads={commercialData.leads} proposals={proposals} projects={projects} openId={contractId} onSaved={()=>reload(v=>v+1)}/>}
    {page==='rastreabilidade'&&<RegistryTimeline key={workspace+String(can(role,'finance'))} client={client!} workspace={workspace} revision={revision}/>}
    {page==='revisao'&&<WeeklyClosure financial={can(role,'finance')?week=><FinancialWeek key={workspace+String(can(role,'finance'))+week} client={client!} workspace={workspace} week={week} revision={revision} people={people} saved={()=>reload(v=>v+1)} open={(kind,id,date)=>{if(kind==='bill'){setBillId(id);go('obrigacoes')}else{setReportMonth(date.slice(0,7));go('financeiro')}}}/>:undefined} revision={revision} client={client!} workspace={workspace} admin={administrator} leads={commercialData.leads} tasks={allActivities} onSaved={()=>reload(v=>v+1)} openLead={openLead}/>}
@@ -418,13 +422,14 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
     openLead={openLead} openProject={openProject}/>}
    {page==='prospeccao'&&!journeyEnabled&&<ProspectingQueue data={commercialData} tasks={allActivities} open={openLead}/>}
    {page==='importacao'&&<LeadImport key={workspace} client={client!} workspace={workspace} allowed={can(role,'commercial',true)} saved={changed}/>}
-   {page==='catalogo'&&<><SharedCatalog items={catalog} admin={administrator} save={async draft=>{const r=await client!.rpc('hub_save_solution',{w:workspace,i:draft.id??null,n:draft.name,c:draft.category,d:draft.description,items:draft.scope_items?.filter(s=>s.trim()),enabled:draft.active,expected_revision:draft.revision??null});if(r.error)throw {...r.error,status:r.status};reload(v=>v+1);return r.data}}/>{administrator&&<ClassificationMaintenance client={client!} workspace={workspace} items={classifications.items} saved={()=>reload(v=>v+1)}/>}</>}
+   {blocked&&<Unavailable title={pageLabel as string} retry={retryLoad}/>}
+   {page==='catalogo'&&!blocked&&<><SharedCatalog items={catalog} admin={administrator} save={async draft=>{const r=await client!.rpc('hub_save_solution',{w:workspace,i:draft.id??null,n:draft.name,c:draft.category,d:draft.description,items:draft.scope_items?.filter(s=>s.trim()),enabled:draft.active,expected_revision:draft.revision??null});if(r.error)throw {...r.error,status:r.status};reload(v=>v+1);return r.data}}/>{administrator&&<ClassificationMaintenance client={client!} workspace={workspace} items={classifications.items} saved={()=>reload(v=>v+1)}/>}</>}
    {page==='conhecimento'&&<Knowledge guideRequest={guideRequest} go={()=>go('reunioes')}/>}
    {page==='financeiro'&&!can(role,'finance')&&<p role="status">Seu papel não permite acesso ao Financeiro.</p>}
    {page==='financeiro'&&can(role,'finance')&&finance&&<SharedFinance people={people} revision={revision} proposals={commercialData.proposals} key={workspace} client={client!} workspace={workspace} projects={projects} forecasts={finance[0].data??[]} receipts={finance[1].data??[]} expenses={finance[2].data??[]} month={reportMonth} setMonth={setReportMonth} audit={finance[3].data??[]} busy={busy} write={write}/>}
-   {(page==='agenda'||page==='reunioes')&&<OperationalAgenda key={workspace+page} request={agendaRequest} entries={entries} leads={commercialData.leads} initial={page==='reunioes'?{kind:'meeting',state:'all'}:agendaFilter} title={page==='reunioes'?'Reuniões e diagnósticos':'Agenda operacional'} activities={page==='agenda'?{user:currentUser,edit:id=>setActivityEditor({item:allActivities.find(a=>a.id===id)}),complete:id=>{const item=allActivities.find(a=>a.id===id);if(item)setActivityEditor({item,initialStatus:'Concluída'})},add:can(role,'commercial',true)?()=>setActivityEditor({}):undefined}:undefined} open={openEntry} changeSupport={(entry,status)=>{const item=allActivities.find(a=>a.id===entry.id);if(status==='Concluída'&&item){setActivityEditor({item,initialStatus:status});return}void write(()=>client!.from('hub_activities').update({status}).eq('workspace_id',workspace).eq('id',entry.id).select('id').single())}} busy={busy} canChange={entry=>can(role,entry.projectId?'projects':'commercial',true)}/>}
-   {page==='projetos'&&<SharedProjects projects={projects} leads={commercialData.leads} open={id=>{setProjectSection('resumo');setProjectReturn('projetos');setProjectId(id)}}/>}
-   {page==='propostas'&&<Proposals data={commercialData} add={()=>setProposalModal({})} open={id=>void openCurrentProposal(id)}/>}
+   {(page==='agenda'||page==='reunioes')&&!blocked&&<OperationalAgenda key={workspace+page} request={agendaRequest} entries={entries} leads={commercialData.leads} initial={page==='reunioes'?{kind:'meeting',state:'all'}:agendaFilter} title={page==='reunioes'?'Reuniões e diagnósticos':'Agenda operacional'} activities={page==='agenda'?{user:currentUser,edit:id=>setActivityEditor({item:allActivities.find(a=>a.id===id)}),complete:id=>{const item=allActivities.find(a=>a.id===id);if(item)setActivityEditor({item,initialStatus:'Concluída'})},add:can(role,'commercial',true)?()=>setActivityEditor({}):undefined}:undefined} open={openEntry} changeSupport={(entry,status)=>{const item=allActivities.find(a=>a.id===entry.id);if(status==='Concluída'&&item){setActivityEditor({item,initialStatus:status});return}void write(()=>client!.from('hub_activities').update({status}).eq('workspace_id',workspace).eq('id',entry.id).select('id').single())}} busy={busy} canChange={entry=>can(role,entry.projectId?'projects':'commercial',true)}/>}
+   {page==='projetos'&&!blocked&&<SharedProjects projects={projects} leads={commercialData.leads} open={id=>{setProjectSection('resumo');setProjectReturn('projetos');setProjectId(id)}}/>}
+   {page==='propostas'&&!blocked&&<Proposals data={commercialData} add={()=>setProposalModal({})} open={id=>void openCurrentProposal(id)}/>}
    {(page==='crm'||page==='triagem'&&!journeyEnabled)&&!showForm&&<SharedCrmList key={workspace+page} client={client!} workspace={workspace} revision={revision} data={commercialData} triage={page==='triagem'} open={(item,field)=>{setReturnPage(page);setLeads(rows=>[...rows.filter(l=>l.id!==item.id),item]);select(item,field)}} add={()=>{setReturnPage(page);select()}} start={item=>{setReturnPage(page);setLeads(rows=>[...rows.filter(l=>l.id!==item.id),item]);select(item);setEditor('triage')}}/>}
    {page==='ficha'&&showForm&&<>
     <div className="dossier-context"><h1 tabIndex={-1}>Ficha do estabelecimento</h1><button className="button" onClick={()=>{setShowForm(false);setSelected('');setEditor(null);go(returnPage)}}>← Voltar {returnPage==='agenda'?'à agenda':returnPage==='indicadores'?'aos indicadores':returnPage==='central'?'à Central comercial':returnPage==='reunioes'?'às reuniões':returnPage==='triagem'?'à triagem':returnPage==='dashboard'?'ao Dashboard':'à lista'}</button><span>{lead?.name??'Novo estabelecimento'}{!journeyEnabled&&' · '+(lead?.stage??'Cadastro')}</span></div>
