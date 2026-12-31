@@ -180,6 +180,10 @@
 @media(max-width:700px){
  .record-summary>div{padding:10px 12px}.record-summary dd{font-size:.76rem}.record-tabs{padding:6px 8px}.record-tabs button{padding:10px;font-size:.76rem}
  .disclosure-content{padding:14px}.portal-disclosure>summary{padding:14px}.record-panel>.card{margin:8px}.audit-changes{grid-template-columns:1fr;gap:4px}.audit-changes dd{margin-bottom:10px}
+}
+/* Tabela vira cartões quando não cabe no próprio espaço (celular, ou tablet com o menu lateral). */
+.shared-app .table-wrap:has(>.record-table){container-type:inline-size}
+@media screen{@container (max-width:690px){
  .shared-app .record-table{min-width:0;width:100%}.shared-app .record-table thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
  .shared-app .record-table,.shared-app .record-table tbody,.shared-app .record-table tr,.shared-app .record-table td{display:block}
  .shared-app .record-table tr{padding:12px 14px;border-bottom:1px solid var(--line)}
@@ -188,7 +192,7 @@
  .shared-app .record-table td[data-label]:before{content:attr(data-label);font-weight:500;color:var(--muted);font-size:.74rem}
  .shared-app .record-table td>.button{width:100%}
  .shared-app .record-table td>.tag{justify-self:start}
-}
+}}
 /* CRM e Triagem têm sete colunas: se não couberem, a ação continua visível à direita. */
 @media(min-width:701px){.shared-app .crm-table td:last-child{position:sticky;right:0;background:var(--paper)}}
 @media(min-width:701px) and (max-width:1100px){.shared-app .crm-table .tag{white-space:normal}.shared-app .kpis:not(.op-kpis){grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}}
