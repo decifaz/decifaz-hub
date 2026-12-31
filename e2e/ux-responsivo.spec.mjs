@@ -54,3 +54,9 @@ test('CRM em 360 px: nome do estabelecimento não passa por baixo da ação',asy
  const nome=await page.locator('.crm-table .lead-name').boundingBox(),abrir=await page.getByRole('button',{name:/^Abrir Padaria/}).boundingBox()
  expect(nome.x+nome.width).toBeLessThanOrEqual(abrir.x)
 })
+
+for(const width of [720,900])test('texto a 200% em '+width+' px: topo e cabeçalho sem rolagem lateral',async({page})=>{
+ await page.setViewportSize({width,height:900});await api(page);await open(page,'Captação e CRM')
+ await page.evaluate(()=>document.documentElement.style.fontSize='200%')
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1)
+})
