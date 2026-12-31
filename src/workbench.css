@@ -207,7 +207,7 @@
 .secondary-fields>div{padding-block:12px}
 .secondary-fields>div[hidden]{display:none}
 .draft-recovery{border:1px solid var(--line);padding:16px;display:grid;gap:12px;border-radius:8px;background:var(--soft)}
-.shared-app .toolbar .search:has(>span){display:grid;position:relative;padding:0;border:0;background:none;gap:6px}
+.shared-app .toolbar .search:has(>span){display:grid;position:relative;padding:0;border:0;outline:0;background:none;gap:6px}
 .shared-app .toolbar .search>span{font-size:.875rem;font-weight:600}
 .shared-app .toolbar .search>svg{display:none}
 .shared-app .toolbar .search:has(>span){min-width:min(100%,16rem)}
