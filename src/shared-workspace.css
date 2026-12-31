@@ -189,6 +189,9 @@
  .shared-app .record-table td>.button{width:100%}
  .shared-app .record-table td>.tag{justify-self:start}
 }
+/* CRM e Triagem têm sete colunas: se não couberem, a ação continua visível à direita. */
+@media(min-width:701px){.shared-app .crm-table td:last-child{position:sticky;right:0;background:var(--paper)}}
+@media(min-width:701px) and (max-width:1100px){.shared-app .crm-table .tag{white-space:normal}.shared-app .kpis:not(.op-kpis){grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}}
 @media(prefers-reduced-motion:reduce){.portal-disclosure>summary svg{transition:none}}
 
 .shared-app .activity-edit{white-space:normal;overflow-wrap:anywhere;text-align:left;max-width:100%}
