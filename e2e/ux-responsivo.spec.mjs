@@ -36,3 +36,15 @@ for(const width of [360,390,768,1024])test('CRM em '+width+' px: ação de abrir
  expect(box.x+box.width).toBeLessThanOrEqual(width)
  expect(box.height).toBeGreaterThanOrEqual(44)
 })
+
+test('Triagem em 900 px: menu lateral aberto, lista em cartões sem rolagem lateral',async({page})=>{
+ await page.setViewportSize({width:900,height:800});await api(page);await open(page,'Triagem comercial')
+ await expect(page.getByRole('button',{name:/^Triar /})).toBeVisible()
+ expect(await page.locator('.table-wrap').evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(0)
+})
+
+test('diálogo de atividade: campos não encostam nas bordas',async({page})=>{
+ await api(page);await open(page,'Agenda operacional')
+ await page.getByRole('button',{name:/Nova atividade/}).first().click()
+ await expect(page.locator('dialog fieldset.dialog-body')).toHaveCSS('padding-left','18px')
+})
