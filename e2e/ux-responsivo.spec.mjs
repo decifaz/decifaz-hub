@@ -30,7 +30,7 @@ for(const width of [768,1280])test('Triagem em '+width+' px: "Triar" em uma linh
  expect((await page.getByLabel('Buscar leads').boundingBox()).width).toBeGreaterThan(200)
 })
 
-for(const width of [360,390])test('CRM em '+width+' px: ação de abrir dentro da tela',async({page})=>{
+for(const width of [360,390,768,1024])test('CRM em '+width+' px: ação de abrir dentro da tela',async({page})=>{
  await page.setViewportSize({width,height:800});await api(page);await open(page,'Captação e CRM')
  const abrir=page.getByRole('button',{name:/^Abrir Padaria/}),box=await abrir.boundingBox()
  expect(box.x+box.width).toBeLessThanOrEqual(width)
