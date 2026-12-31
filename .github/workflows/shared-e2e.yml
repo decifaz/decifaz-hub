@@ -3,10 +3,14 @@ name: Interface compartilhada
 on:
   pull_request:
   push:
-    branches: [main, dev]
+    branches: [main]
 
 permissions:
   contents: read
+
+concurrency:
+  group: interface-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   tour-preview:

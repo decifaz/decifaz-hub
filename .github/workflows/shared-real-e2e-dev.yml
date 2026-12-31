@@ -1,0 +1,18 @@
+name: Supabase local (PR para dev que altera o banco)
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - 'supabase/**'
+      - 'scripts/*-validation.mjs'
+      - 'e2e/*-real.spec.mjs'
+      - 'package-lock.json'
+      - '.github/workflows/shared-real-e2e*.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    uses: ./.github/workflows/shared-real-e2e.yml
