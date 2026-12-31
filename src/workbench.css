@@ -115,6 +115,9 @@
  .shared-app .button,.shared-app .text-button {min-height:44px}
  .shared-app :is(input:not([type=checkbox]),select,textarea) {font-size:1rem}
  .shared-app .nav-group button {min-height:44px}
+ .shared-app .segmented button {min-height:44px;min-width:44px;justify-content:center}
+ .shared-app .nav-search input {min-height:44px}
+ :where(.shared-app main) summary {min-height:44px;align-content:center}
  .shared-app .op-periods {grid-template-columns:repeat(3,minmax(0,1fr))}
  .shared-app .op-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
  .shared-app .op-filters :is(.agenda-query,button,.checkline) {grid-column:1/-1}
@@ -131,6 +134,14 @@
  .shared-app .client-presentation .team-roles {grid-template-columns:minmax(0,1fr)}
  .meeting-editor form>.actions>.button {flex:1}
  .meeting-record .actions>.button {flex:1}
+}
+@media(max-width:480px) {
+ /* O título da página já aparece no h1; a trilha cortada ("D...") não ajuda. */
+ .shared-app .topbar:not(:has(.space-switcher)) .crumb b {display:none}
+}
+@media(max-width:400px) {
+ .shared-app .op-filters {grid-template-columns:minmax(0,1fr)}
+ .shared-app .op-filters>* {grid-column:1/-1}
 }
 @media(max-width:360px) {.shared-app .crumb b {max-width:65px}.shared-app .header-actions {gap:4px}}
 
