@@ -1,12 +1,21 @@
 name: Supabase local e navegador
 
+# Todo PR roda a suíte com banco; só mudança exclusiva de documentação fica de fora.
+# Sem filtro de branch: um PR empilhado que troca a base para dev ou main não escapa.
 on:
   pull_request:
+    paths-ignore: ['docs/**', '**.md']
   push:
-    branches: [main, dev]
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: supabase-local-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   password-profile:
