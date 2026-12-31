@@ -30,7 +30,7 @@ import {ManagementHistory} from './management-history'
 import {SharedCrmList} from './shared-crm-list'
 import {allRows} from './load-all'
 import {LeadDetails} from './lead-details'
-import {Priority} from './ui'
+import {Page,Priority} from './ui'
 import './shared-workspace.css'
 import './workbench.css'
 import {ViewStateProvider} from './view-state'
@@ -409,6 +409,7 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
    {page==='obrigacoes'&&(can(role,'finance')?<InternalFinance revision={revision} key={workspace} client={client!} workspace={workspace} plans={internal.data.plans} bills={internal.data.bills} leads={commercialData.leads} contracts={contractRows} projects={projects} openPlan={obligationId} openBill={billId} saved={()=>reload(v=>v+1)}/>:<p role="status">Seu papel não permite consultar obrigações financeiras.</p>)}
    {page==='contratos'&&<Contracts revision={revision} key={workspace} client={client!} workspace={workspace} admin={administrator} financial={can(role,'finance')} leads={commercialData.leads} proposals={proposals} projects={projects} openId={contractId} onSaved={()=>reload(v=>v+1)}/>}
    {page==='rastreabilidade'&&<RegistryTimeline key={workspace+String(can(role,'finance'))} client={client!} workspace={workspace} revision={revision}/>}
+   {page==='revisao'&&<Page title="Revisão semanal" description="Revise as pendências, combine responsável e prazo e feche a semana.">{null}</Page>}
    {page==='revisao'&&<WeeklyClosure financial={can(role,'finance')?week=><FinancialWeek key={workspace+String(can(role,'finance'))+week} client={client!} workspace={workspace} week={week} revision={revision} people={people} saved={()=>reload(v=>v+1)} open={(kind,id,date)=>{if(kind==='bill'){setBillId(id);go('obrigacoes')}else{setReportMonth(date.slice(0,7));go('financeiro')}}}/>:undefined} revision={revision} client={client!} workspace={workspace} admin={administrator} leads={commercialData.leads} tasks={allActivities} onSaved={()=>reload(v=>v+1)} openLead={openLead}/>}
    {page==='indicadores'&&<ManagementIndicators history={filter=><>{journeyEnabled&&<OpportunityIndicators client={client!} workspace={workspace} revision={revision} people={people}/>}<CommercialMetrics client={client!} workspace={workspace} filter={filter} revision={revision} openLead={openLead}/><ManagementHistory client={client!} workspace={workspace} filter={filter} financial={can(role,'finance')} revision={revision}/></>} data={commercialData} projects={projects} tasks={allActivities} forecasts={finance?.[0].data??[]} receipts={finance?.[1].data??[]} financial={can(role,'finance')&&!!finance} openLead={openLead} openProject={openProject}/>}
    {page==='revisao'&&<OperationalReview data={commercialData} projects={projects} activities={allActivities} busy={busy} allowed={kind=>can(role,kind==='project'?'projects':'commercial',true)} openLead={openLead} openProject={openProject} openProposal={id=>setProposalModal({id})} save={(origin,title,owner,due)=>write(()=>client!.rpc('hub_review_action',{w:workspace,k:origin.kind,s:origin.id,t:title,o:owner,d:due}))}/>}
