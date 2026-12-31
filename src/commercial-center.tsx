@@ -41,12 +41,12 @@ export function CommercialCenter({client,workspace,revision,leads,meetings,openL
    <button type="button" className="button" onClick={()=>{setOwner('');setUntil('');setStatus('')}}>Limpar filtros</button>
   </div>
   {error?<p role="alert">Não foi possível carregar as atividades. Use Atualizar para tentar novamente.</p>:!tasks?<p role="status">Carregando central…</p>:
-   rows.length?<div className="card table-wrap"><table><thead><tr><th>Item</th><th>Estabelecimento</th><th>Responsável</th><th>Data</th><th>Situação</th></tr></thead>
+   rows.length?<div className="card table-wrap"><table className="record-table"><thead><tr><th>Item</th><th>Estabelecimento</th><th>Responsável</th><th>Data</th><th>Situação</th></tr></thead>
     <tbody>{rows.map(item=><tr key={item.key}>
      <td><button className="text-button" onClick={()=>item.project?openProject(item.project):openLead(item.lead)}>{item.title}</button></td>
-     <td>{leads.find(lead=>lead.id===item.lead)?.name??'—'}</td><td>{item.owner||'—'}</td>
-     <td>{dateLabel(item.due)} {item.due&&item.due<day()&&pending.includes(item.status)&&<Tag tone="rose">Atrasado</Tag>}</td>
-     <td>{item.status}</td>
+     <td data-label="Estabelecimento">{leads.find(lead=>lead.id===item.lead)?.name??'—'}</td><td data-label="Responsável">{item.owner||'—'}</td>
+     <td data-label="Data"><span>{dateLabel(item.due)} {item.due&&item.due<day()&&pending.includes(item.status)&&<Tag tone="rose">Atrasado</Tag>}</span></td>
+     <td data-label="Situação">{item.status}</td>
     </tr>)}</tbody></table></div>:<Empty title="Nenhum item no recorte"/>}
  </Page>
 }
