@@ -193,6 +193,16 @@
  .shared-app .record-table td[data-label]:before{content:attr(data-label);font-weight:500;color:var(--muted);font-size:.74rem}
  .shared-app .record-table td>.button{width:100%}
  .shared-app .record-table td>.tag{justify-self:start}
+ /* CRM e Triagem: cartão compacto, com a ação no canto e os dados curtos lado a lado. */
+ .shared-app .record-table.crm-table tr{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px;position:relative}
+ .shared-app .record-table.crm-table td{display:block;min-width:0;min-height:0;padding:3px 0}
+ .shared-app .record-table.crm-table td:first-child{width:100%;min-height:48px;padding-right:76px}
+ .shared-app .record-table.crm-table td[data-label]:before{content:attr(data-label) ": "}
+ .shared-app .record-table.crm-table td[data-label="Etapa"]:before{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .shared-app .record-table.crm-table td[data-label="Próxima ação"]{width:100%;order:1}
+ .shared-app .record-table.crm-table td[data-label="Responsável"],.shared-app .record-table.crm-table td[data-label="Prazo"]{order:2}
+ .shared-app .record-table.crm-table td:last-child{position:absolute;top:12px;right:14px;padding:0}
+ .shared-app .record-table.crm-table td:last-child>.button{width:auto;min-width:44px;min-height:44px}
 }}
 /* CRM e Triagem têm sete colunas: se não couberem, a ação continua visível à direita. */
 @media(min-width:701px){.shared-app .crm-table td:last-child{position:sticky;right:0;background:var(--paper)}}
