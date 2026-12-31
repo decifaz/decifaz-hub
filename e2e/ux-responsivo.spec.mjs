@@ -48,3 +48,9 @@ test('diálogo de atividade: campos não encostam nas bordas',async({page})=>{
  await page.getByRole('button',{name:/Nova atividade/}).first().click()
  await expect(page.locator('dialog fieldset.dialog-body')).toHaveCSS('padding-left','18px')
 })
+
+test('CRM em 360 px: nome do estabelecimento não passa por baixo da ação',async({page})=>{
+ await page.setViewportSize({width:360,height:800});await api(page);await open(page,'Captação e CRM')
+ const nome=await page.locator('.crm-table .lead-name').boundingBox(),abrir=await page.getByRole('button',{name:/^Abrir Padaria/}).boundingBox()
+ expect(nome.x+nome.width).toBeLessThanOrEqual(abrir.x)
+})
