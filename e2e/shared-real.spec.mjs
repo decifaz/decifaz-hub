@@ -142,7 +142,8 @@ test('membros compartilham chamados e lançamentos financeiros com isolamento',a
  await page.getByLabel('Motivo do estorno').fill('Duplicidade de teste')
  await page.getByRole('button',{name:'Confirmar estorno'}).click()
  await expect(received).toContainText(/0,00/)
- await expect(page.getByText(/Estornado em.*Duplicidade de teste/)).toBeVisible()
+ // O histórico financeiro agora descreve o estorno por extenso: conferir a célula do recebimento.
+  await expect(page.getByRole('cell').getByText(/Estornado em.*Duplicidade de teste/)).toBeVisible()
  const ledger=await checked(second.client.from('hub_receipts').select('amount,reversed_at').eq('workspace_id',workspace))
  expect(ledger).toHaveLength(1)
  expect(ledger[0].amount).toBe(40)
