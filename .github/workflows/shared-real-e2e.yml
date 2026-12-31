@@ -1,16 +1,14 @@
 name: Supabase local e navegador
 
-# Suíte pesada (cerca de 26 minutos por execução): roda no que chega à produção.
-# PR para dev que mexe no banco a chama por shared-real-e2e-dev.yml.
+# Todo PR roda a suíte com banco; só mudança exclusiva de documentação fica de fora.
+# Sem filtro de branch: um PR empilhado que troca a base para dev ou main não escapa.
 on:
   pull_request:
-    branches: [main]
-    paths-ignore: ['docs/**', '*.md']
+    paths-ignore: ['docs/**', '**.md']
   push:
     branches: [main]
-    paths-ignore: ['docs/**', '*.md']
+    paths-ignore: ['docs/**', '**.md']
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: read
