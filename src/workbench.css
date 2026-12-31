@@ -19,7 +19,7 @@
 .shared-app .page-heading h1 {font-size:clamp(1.5rem,2.2vw,1.9rem)}
 .shared-app .page-heading p {font-size:var(--type-body);max-width:70ch}
 .shared-app .workspace-strip {margin-bottom:8px;padding-bottom:8px}
-.shared-app .button {min-height:44px;padding:10px 14px;font-size:.875rem;line-height:1.35;white-space:normal;overflow-wrap:anywhere;min-width:0}
+.shared-app .button {min-height:44px;padding:10px 14px;font-size:.875rem;line-height:1.35;white-space:normal;overflow-wrap:break-word;min-width:0}
 .shared-app .button.primary {box-shadow:none}
 .shared-app .text-button {min-height:32px;padding-block:6px;font-size:.875rem;line-height:1.4}
 .shared-app .icon {min-width:40px;min-height:40px}
