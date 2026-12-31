@@ -485,13 +485,13 @@ function SharedCrm({openProfile,userId:currentUser}:{openProfile?:()=>void;userI
    {selected&&currentLead&&loadedLead===selected&&<CommercialInteraction people={people} classifications={classifications.items} meetings={meetings.filter(m=>!m.projectId||can(role,'projects',true))} admin={administrator} key={workspace+selected} client={client!} workspace={workspace} lead={currentLead} allowed={can(role,'commercial',true)} saved={item=>{
     setLeads(rows=>rows.map(row=>row.id===item.id?item:row));changed()
    }}/>}
-   {selected&&loadedLead===selected&&<div className="dashboard-grid">
+   {selected&&loadedLead===selected&&<div className="dashboard-grid record-grid">
     <section className="card panel"><h2>Histórico</h2>
      {interactions.length?<ul>{interactions.map(entry=><li key={entry.id}>{entry.body} · {entry.result_code?interactionResults.find(([k])=>k===entry.result_code)?.[1]:'Registro legado'}{entry.reason?' · Motivo: '+entry.reason:''} · {entry.occurred_on?'Ocorrido em '+dateLabel(entry.occurred_on):'Data efetiva não informada'} · registrado em {dateLabel(entry.created_at)} · {people.find(p=>p.id===entry.author_id)?.name??'Integrante (identificação indisponível)'}</li>)}</ul>:<p>Sem interações registradas.</p>}
     </section>
     <section className="card panel"><h2>Atividades</h2><fieldset disabled={!can(role,'commercial',true)}>
      <button className="button" disabled={busy} onClick={()=>setActivityEditor({leadId:selected})}>Criar atividade</button>
-     {tasks.length?<ul>{tasks.map(item=><li key={item.id}><p>{item.title}{item.owner?' · '+memberOwner(item.owner,people,allActivities.find(a=>a.id===item.id)?.assigned_user_id):''}{item.due_on?' · '+dateLabel(item.due_on):''} · {item.status}</p>{allActivities.find(a=>a.id===item.id)?.result&&<p>Resultado: {allActivities.find(a=>a.id===item.id)?.result}</p>}<button className="button compact activity-edit" disabled={busy} onClick={()=>setActivityEditor({item:allActivities.find(a=>a.id===item.id)})}>Editar acompanhamento de {item.title}</button></li>)}</ul>:<p>Sem atividades registradas.</p>}</fieldset>
+     {tasks.length?<ul>{tasks.map(item=><li key={item.id}><p>{item.title}{item.owner?' · '+memberOwner(item.owner,people,allActivities.find(a=>a.id===item.id)?.assigned_user_id):''}{item.due_on?' · '+dateLabel(item.due_on):''} · {item.status}</p>{allActivities.find(a=>a.id===item.id)?.result&&<p>Resultado: {allActivities.find(a=>a.id===item.id)?.result}</p>}<button className="button compact activity-edit" aria-label={'Editar acompanhamento de '+item.title} disabled={busy} onClick={()=>setActivityEditor({item:allActivities.find(a=>a.id===item.id)})}>Editar acompanhamento</button></li>)}</ul>:<p>Sem atividades registradas.</p>}</fieldset>
     </section>
    </div>}
    </>}

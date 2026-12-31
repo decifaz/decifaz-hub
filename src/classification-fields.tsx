@@ -8,7 +8,7 @@ export function ClassificationSelect({label,kind,items,value,on,required=false}:
  const rows=items.filter(c=>c.kind===kind&&(c.active||c.id===value)),parents=items.filter(c=>c.kind===kind&&!c.parent_id)
  // Children follow their parent and carry its name as a hint, so no group name repeats as an option.
  const options=parents.flatMap(p=>rows.filter(c=>c.id===p.id||c.parent_id===p.id).map(c=>({id:c.id,label:c.label,hint:[c.parent_id?p.label:'',c.active?'':'arquivado'].filter(Boolean).join(' · ')||undefined})))
- return <SearchSelect label={label} options={options} value={value} on={on} required={required} empty="Pesquise ou selecione quando conhecido"/>
+ return <SearchSelect label={label} options={options} value={value} on={on} required={required} empty="Pesquise ou selecione"/>
 }
 export function MemberIdSelect({label,people,value,on,legacy='',required=false}:{label:string;people:WorkspacePerson[];value:string;on:(id:string)=>void;legacy?:string;required?:boolean}){
  return <SearchSelect label={label} value={value} on={on} required={required} options={people.filter(p=>p.active||p.id===value).map(p=>({id:p.id,label:p.name,hint:p.active?undefined:'desativado — vínculo histórico'}))} empty={legacy?'Manter responsável legado: '+legacy:'Sem responsável atribuído'} note={legacy&&!value?'Nome antigo preservado: '+legacy+'. Nenhuma conta foi associada por semelhança.':undefined}/>
