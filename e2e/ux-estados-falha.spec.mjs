@@ -40,3 +40,14 @@ test('Agenda e propostas fora do ar não aparecem como "em dia" ou vazias',async
  failing.clear();await page.getByRole('button',{name:'Tentar novamente',exact:true}).click()
  await expect(page.getByText('Nenhuma proposta encontrada')).toBeVisible()
 })
+
+test('Consulta em andamento não mostra contagem zero nem lista vazia',async({page})=>{
+ let release;const pending=new Promise(resolve=>{release=resolve})
+ await api(page,new Set())
+ await page.route('**/rest/v1/hub_contracts*',async route=>{await pending;await route.fulfill({json:[]})})
+ await open(page,'Contratos')
+ await expect(page.getByText('Consultando contratos…')).toBeVisible()
+ await expect(page.getByText('Nenhum contrato neste recorte')).toHaveCount(0)
+ release()
+ await expect(page.getByText('Nenhum contrato neste recorte')).toBeVisible()
+})
